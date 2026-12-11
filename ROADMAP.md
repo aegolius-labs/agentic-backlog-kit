@@ -1,6 +1,6 @@
 # Agentic Backlog Kit Roadmap
 
-Last updated: 2026-11-11
+Last updated: 2026-12-11
 
 ## Product goal
 
@@ -140,6 +140,21 @@ installed-plugin run on the current release (S-R31-1), blocked on Codex
 credits, and one outside pilot (R34), which only the owner can recruit. R37 was
 added on 2026-11-07 and is not a 1.0 gate. The release is `v0.21.3`.
 
+**2026-12-11.** The release is `v0.22.0`. The owner defined "complete" for
+this kit: the open 1.0 gates, R24 and R38. R12 stays deferred until a real user
+needs a portfolio. The owner also made Antigravity part of 1.0 gate 8, because
+all three hosts have been equally supported since 2026-11-02 and a promise for
+a host never run end to end would be unproven; that adds S-R31-3. R24 is
+decided: a Task may sit directly under a Feature. Order of work:
+
+1. R24, in the engine (no dependency).
+2. R38, after its `aio-agentic-sdlc` side extends the Seam A work contract.
+3. S-R31-3, an Antigravity executor for the installed-plugin harness.
+4. S-R31-1 and S-R31-3 runs, which need host credentials only the owner can
+   provide, then R34, the outside pilot, which only the owner can recruit.
+5. 1.0, once every gate in the [1.0 criteria](docs/compatibility.md#10-criteria)
+   is met.
+
 Earlier ordering, kept for history: **R28** and **R29** (scale and GitHub
 lag), then installation and evaluation (**R30**-**R32**), then **R10**, then
 the stability policy and an outside pilot (**R33**, **R34**). Outstanding
@@ -175,8 +190,8 @@ What shipped is recorded after the fact.
 | Adoption | R11 | `v0.5.0` | **Shipped** 2026-09-19 |
 | Reconciliation and reach | R10, R13, GH-63, R25 | see [CHANGELOG](CHANGELOG.md) | **Shipped**; R10 closed 2026-10-29 after its post-merge sync |
 | Planning and handoff | R26, R27 | pending | Both complete; see the generated [schedule projection](docs/roadmap-gantt.md) |
-| Production readiness | R28-R35 | pending | All shipped except S-R31-1 (Codex run, blocked on credits) and R34 (outside pilot); see the 2026-11-08 checkpoint |
-| Unscheduled | R12, R24, R38 | - | Deferred; R37 done 2026-11-08; R38 proposed 2026-11-11 |
+| Production readiness | R28-R35 | pending | All shipped except S-R31-1 (Codex run, blocked on credits), S-R31-3 (Antigravity run, added 2026-12-11) and R34 (outside pilot); see the 2026-12-11 checkpoint |
+| Unscheduled | R12, R24, R38 | - | R24 and R38 scheduled 2026-12-11; R12 deferred; R37 done 2026-11-08 |
 | Continuous | R21 | - | Converged; reporting open |
 | Operations | R14, R19, R20 | - | Excluded from product basis |
 
@@ -566,7 +581,7 @@ next, who did not watch the last session work. See
 
 #### R24 - Reconsider hierarchy expressiveness for small work
 
-- **Status:** Inbox; recorded, not scheduled
+- **Status:** Decided 2026-12-11 by the owner: a Task may sit directly under a Feature as well as under a Story or Bug. Scheduled.
 - **Importance:** Low
 - **Complexity:** Medium
 - **Context:** The hierarchy is a strict ladder and a parent must be exactly one level above its child, so a small chore directly under a Feature has no type: `Task` is reserved for level 5 under a `Story` or `Bug`. Six decomposed items in the kit's own backlog were written as Tasks and had to be retyped as Stories, which overstates them.
@@ -584,7 +599,7 @@ next, who did not watch the last session work. See
 
 #### R38 - Show the framework's order when composed
 
-- **Status:** Proposal, recorded 2026-11-11 from the owner's direction; not scheduled and not a 1.0 gate. It needs the `aio-agentic-sdlc` side first (its ROADMAP M5 proposal).
+- **Status:** Scheduled 2026-12-11 by the owner as part of a complete kit; not a 1.0 gate. It needs the `aio-agentic-sdlc` side first (its ROADMAP M5 proposal).
 - **Importance:** Medium
 - **Complexity:** Medium
 - **Context:** In the composed system the framework's scoring engine orders the leaves of the Intention and Reality diff. Today `dag-tool export-abk` writes each task's impact and effort into the manifest, copies impact into business value, and this kit computes its own Priority from them. That is a second ranking of work the framework already ordered.
