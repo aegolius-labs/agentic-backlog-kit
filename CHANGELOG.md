@@ -16,6 +16,12 @@ The format follows Keep a Changelog, and releases use semantic versioning.
   (refuses until the owner records a destination) complete the set. A project
   that never runs `usage enable` gets no files. See
   [docs/usage-evidence.md](docs/usage-evidence.md).
+- Composed with aio-agentic-sdlc, GitHub shows the framework's order (R38). An
+  item exported with a `guid` may carry `framework_score` (Seam A
+  `seam-a-work` v2); while it is open its Priority is exactly that score, with
+  no second dependency boost, and done work still scores zero. Items without a
+  `guid` score exactly as before, so standalone use does not change. The
+  shared fixture pins the score on both sides.
 
 ### Fixed
 

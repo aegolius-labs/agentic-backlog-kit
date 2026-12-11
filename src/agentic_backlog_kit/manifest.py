@@ -68,7 +68,7 @@ ITEM_FIELDS = {
     "maturity",
     "sprint",
 }
-OPTIONAL_ITEM_FIELDS = {"guid", "source"}
+OPTIONAL_ITEM_FIELDS = {"guid", "source", "framework_score"}
 SOURCE_MAX_LENGTH = 256
 
 
@@ -414,6 +414,26 @@ def validate_manifest(data: dict[str, Any]) -> dict[str, Any]:
                 )
             else:
                 guids[guid] = item_id
+        if "framework_score" in backlog_item:
+            framework_score = backlog_item["framework_score"]
+            if framework_score is None:
+                del backlog_item["framework_score"]
+            elif "guid" not in backlog_item:
+                raise ManifestError(
+                    f"Item '{item_id}' carries a framework_score without a guid; only "
+                    "work exported by aio-agentic-sdlc carries the framework's score"
+                )
+            elif (
+                isinstance(framework_score, bool)
+                or not isinstance(framework_score, (int, float))
+                or framework_score != framework_score
+                or framework_score < 0
+                or framework_score == float("inf")
+            ):
+                raise ManifestError(
+                    f"Item '{item_id}' framework_score must be a finite number of at "
+                    f"least 0; got {framework_score!r}"
+                )
         if "source" in backlog_item:
             source = backlog_item["source"]
             if source is None:

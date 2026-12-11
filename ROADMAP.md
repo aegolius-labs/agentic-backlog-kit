@@ -599,7 +599,7 @@ next, who did not watch the last session work. See
 
 #### R38 - Show the framework's order when composed
 
-- **Status:** Scheduled 2026-12-11 by the owner as part of a complete kit; not a 1.0 gate. It needs the `aio-agentic-sdlc` side first (its ROADMAP M5 proposal).
+- **Status:** Done in the kit on 2026-12-11; not a 1.0 gate. The owner chose that Priority shows the framework's own score. The `aio-agentic-sdlc` side (Intention node Framework Order Projection) writes `framework_score` under `seam-a-work` v2; the kit accepts it first, so no exported manifest is ever rejected.
 - **Importance:** Medium
 - **Complexity:** Medium
 - **Context:** In the composed system the framework's scoring engine orders the leaves of the Intention and Reality diff. Today `dag-tool export-abk` writes each task's impact and effort into the manifest, copies impact into business value, and this kit computes its own Priority from them. That is a second ranking of work the framework already ordered.

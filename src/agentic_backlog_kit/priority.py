@@ -25,6 +25,10 @@ def _scores(data: dict[str, Any]) -> tuple[dict[str, float], dict[str, float]]:
 
     Completed work scores zero and never propagates a boost, so a finished
     prerequisite cannot outrank or inflate the work that still remains.
+
+    An open item exported by aio-agentic-sdlc with a ``framework_score`` scores
+    exactly that: the framework already ordered it, dependency boost included,
+    so the kit shows that order instead of ranking it a second time (R38).
     """
 
     items = {item["id"]: item for item in data["items"]}
@@ -37,6 +41,8 @@ def _scores(data: dict[str, Any]) -> tuple[dict[str, float], dict[str, float]]:
     for item_id, item in items.items():
         if item["status"] in done_statuses:
             base_scores[item_id] = 0.0
+        elif "framework_score" in item:
+            base_scores[item_id] = float(item["framework_score"])
         else:
             base_scores[item_id] = (
                 item["impact"] * weights["impact"]
@@ -58,6 +64,8 @@ def _scores(data: dict[str, Any]) -> tuple[dict[str, float], dict[str, float]]:
         item_id = ready.pop()
         if items[item_id]["status"] in done_statuses:
             final_scores[item_id] = 0.0
+        elif "framework_score" in items[item_id]:
+            final_scores[item_id] = base_scores[item_id]
         else:
             final_scores[item_id] = base_scores[item_id] + boost_factor * sum(
                 final_scores[dependent] for dependent in sorted(dependents[item_id])
