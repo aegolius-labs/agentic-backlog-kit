@@ -140,6 +140,10 @@
             { "type": "null" }
           ]
         },
+        "framework_score": {
+          "description": "Optional score aio-agentic-sdlc computed for this item (seam-a-work v2). Only an item with a guid may carry it. The kit uses it as the item's Priority instead of its own scoring while the item is open.",
+          "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "null" }]
+        },
         "source": {
           "description": "Optional reference, chosen by the producer that handed the item over, to the record it came from, such as an Agentic QA Kit session and finding. Unique across the manifest, so a repeated handoff is refused.",
           "oneOf": [
