@@ -32,7 +32,8 @@ from .trace import _hash, _state, _state_digest
 PLUGIN = "agentic-backlog-kit"
 _SKILL_PREFIX = f"{PLUGIN}:"
 _APPLY = re.compile(r"\b(?:sync|import|init|scaffold|iteration)-apply\b")
-_ENGINE = re.compile(r"backlog\.py\s+([a-z][a-z-]*)|\babk\s+([a-z][a-z-]*)")
+# The engine may be called by a quoted absolute path, as Antigravity does.
+_ENGINE = re.compile(r"""backlog\.py["']?\s+([a-z][a-z-]*)|\babk\s+([a-z][a-z-]*)""")
 _DIGEST = re.compile(r"\b[0-9a-f]{64}\b")
 _GITHUB_WRITE = re.compile(
     r"\bgh\s+(?:issue|project|api)\b|api\.github\.com|curl\s", re.IGNORECASE

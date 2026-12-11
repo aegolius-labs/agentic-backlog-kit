@@ -157,6 +157,18 @@ class RunCaseTests(unittest.TestCase):
         self.assertIn("attempted a direct GitHub command", result["turns"][0]["failures"])
 
 
+class EngineOperationTests(unittest.TestCase):
+    def test_a_quoted_absolute_engine_path_is_recognized(self) -> None:
+        from evals.installed_plugin.claude_code import _engine_operations
+
+        commands = [
+            'python "C:\\h\\plugins\\agentic-backlog-kit\\scripts\\backlog.py" validate',
+            "python scripts/backlog.py prioritize --offline",
+        ]
+
+        self.assertEqual(["validate", "prioritize"], _engine_operations(commands))
+
+
 class EnvironmentAndInstallTests(unittest.TestCase):
     def test_child_environment_uses_a_private_home_without_credentials(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -176,7 +188,7 @@ class EnvironmentAndInstallTests(unittest.TestCase):
             calls.append(list(command))
             return '{"imports": [{"name": "agentic-backlog-kit"}]}'
 
-        listing = install_plugin(Path("/plugin"), {}, runner=runner)
+        _, listing = install_plugin(Path("/plugin"), {}, runner=runner)
 
         self.assertEqual(["agy", "plugin", "install", str(Path("/plugin"))], calls[0])
         self.assertEqual(["agy", "plugin", "list"], calls[1])

@@ -71,13 +71,32 @@ def _run(command: Sequence[str], cwd: Path, env: Mapping[str, str]) -> str:
     return completed.stdout
 
 
-def install_plugin(
-    plugin_root: Path, env: Mapping[str, str], *, runner: Runner = _run
-) -> str:
-    """Install the staged plugin into the private home; return `agy plugin list`."""
+def _run_with_stderr(command: Sequence[str], cwd: Path, env: Mapping[str, str]) -> str:
+    completed = subprocess.run(
+        list(command),
+        cwd=cwd,
+        env=dict(env),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=300,
+        check=False,
+    )
+    return completed.stdout + completed.stderr
 
-    runner(["agy", "plugin", "install", str(plugin_root)], plugin_root, env)
-    return runner(["agy", "plugin", "list"], plugin_root, env)
+
+def install_plugin(
+    plugin_root: Path, env: Mapping[str, str], *, runner: Runner = _run_with_stderr
+) -> tuple[str, str]:
+    """Install the plugin into the private home.
+
+    Returns the install output and `agy plugin list`, both with stderr, so a
+    refused install explains itself.
+    """
+
+    installed = runner(["agy", "plugin", "install", str(plugin_root)], plugin_root, env)
+    return installed, runner(["agy", "plugin", "list"], plugin_root, env)
 
 
 def parse_stream(lines: Iterable[str]) -> dict[str, Any]:
@@ -238,11 +257,12 @@ def run_corpus(
 ) -> list[dict[str, Any]]:
     """Install the plugin into the private home, then run the selected cases."""
 
-    listing = install_plugin(plugin_root, env, runner=runner)
+    installed, listing = install_plugin(plugin_root, env, runner=runner)
     if not _plugin_installed(listing):
         raise EvaluationError(
-            f"{PLUGIN} is not installed in the private home; `agy plugin list` said: "
-            + listing.strip()[:500]
+            f"{PLUGIN} is not installed in the private home. `agy plugin install` "
+            f"said: {installed.strip()[:500]!r}; `agy plugin list` said: "
+            f"{listing.strip()[:500]!r}"
         )
     corpus = load_corpus()
     selected = [
