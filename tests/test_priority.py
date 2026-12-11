@@ -82,6 +82,36 @@ if __name__ == "__main__":
 
 
 
+class FrameworkScoreTests(unittest.TestCase):
+    """R38: composed with aio-agentic-sdlc, exported work shows its score."""
+
+    GUID = "3f2b8c1e-6d4a-4b7e-9c2f-8a1d5e6f7a90"
+
+    def _exported(self, item_id: str, score: float, **kwargs):
+        backlog_item = item(item_id, **kwargs)
+        backlog_item["guid"] = self.GUID
+        backlog_item["framework_score"] = score
+        return backlog_item
+
+    def test_open_exported_work_scores_exactly_its_framework_score(self) -> None:
+        data = manifest(
+            self._exported("SDLC-1", 6.0),
+            item("T-2", depends_on=["SDLC-1"], impact=5, business_value=5),
+        )
+        data["schema_version"] = 2
+
+        scores = {entry.id: entry.priority_score for entry in prioritize(data)}
+
+        # No kit dependency boost is added on top: the framework already did.
+        self.assertEqual(6.0, scores["SDLC-1"])
+
+    def test_done_exported_work_still_scores_zero(self) -> None:
+        data = manifest(self._exported("SDLC-1", 6.0, status="Done"))
+        data["schema_version"] = 2
+
+        self.assertEqual(0.0, prioritize(data)[0].priority_score)
+
+
 class ExplainNextTests(unittest.TestCase):
     """R26 - a selection nobody can audit cannot be picked up."""
 

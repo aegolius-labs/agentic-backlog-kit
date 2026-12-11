@@ -30,6 +30,7 @@ python <plugin-root>/scripts/backlog.py validate
 Optional canonical GUID:
 
 - `guid` links an item to the aio-agentic-sdlc Intention DAG node it projects. Supply it only when that framework hands the work over; standalone use owns no Intention DAG and leaves it out.
+- `framework_score` is the score that framework computed for an item it handed over; only an item with a `guid` may carry it, and while the item is open its Priority is exactly that score. Never invent or edit it.
 - It must be a canonical lowercase UUID exactly as `str(UUID(value))` renders it, unique across the manifest, and it needs `schema_version` 2. The kit reads version 1 manifests and writes them back as version 2.
 - Never invent one. A GUID that points at no Intention DAG node is worse than none.
 
@@ -37,5 +38,5 @@ Optional source reference:
 
 - `source` names the record a producer handed the item over from, such as `agentic-qa-kit:session=S;finding=F`. It is unique across the manifest, so `item-add` refuses a second item for the same record. Keep it as the producer wrote it, and never set one yourself.
 
-An add payload contains every item field except `id`, which may be omitted for deterministic generation, and the optional `guid` and `source`. An update payload contains only changed fields and cannot change `id`.
+An add payload contains every item field except `id`, which may be omitted for deterministic generation, and the optional `guid`, `source` and `framework_score`. An update payload contains only changed fields and cannot change `id`.
 

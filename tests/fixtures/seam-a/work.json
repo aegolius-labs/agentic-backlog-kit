@@ -1,7 +1,7 @@
 {
   "contract": "seam-a-work",
-  "contract_version": 1,
-  "note": "aio-agentic-sdlc exports the work drift triage authorizes into an Agentic Backlog Kit manifest (dag-tool export-abk). Pinned: one Task per authorized Intention node keyed by canonical GUID, item id SDLC-<first 8 hex digits>, impact and effort copied, business_value equal to impact, enabler_value 3, acceptance criteria from the Intent IR, status Ready on first export. The base manifest supplies github, workflow and scoring, and items without a guid pass through unchanged. Here one approved node lacks acceptance evidence (verify_acceptance) and one review_required node is not exported.",
+  "contract_version": 2,
+  "note": "aio-agentic-sdlc exports the work drift triage authorizes into an Agentic Backlog Kit manifest (dag-tool export-abk). Pinned: one Task per authorized Intention node keyed by canonical GUID, item id SDLC-<first 8 hex digits>, impact and effort copied, business_value equal to impact, enabler_value 3, acceptance criteria from the Intent IR, status Ready on first export, and (version 2) framework_score, the final score the framework's own backlog scoring gives the work, which the kit shows as Priority. The base manifest supplies github, workflow and scoring, and items without a guid pass through unchanged. Here one approved node lacks acceptance evidence (verify_acceptance) and one review_required node is not exported.",
   "base_manifest": {
     "schema_version": 1,
     "github": {
@@ -117,7 +117,8 @@
         "status": "Ready",
         "maturity": "ready",
         "sprint": null,
-        "guid": "3f2b8c1e-6d4a-4b7e-9c2f-8a1d5e6f7a90"
+        "guid": "3f2b8c1e-6d4a-4b7e-9c2f-8a1d5e6f7a90",
+        "framework_score": 6.0
       }
     ]
   }

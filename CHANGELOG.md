@@ -21,6 +21,12 @@ The format follows Keep a Changelog, and releases use semantic versioning.
   only one; a custom hierarchy gets the same rule for its last level. Adoption
   proposes such a parent instead of withholding it. Manifests that were valid
   stay valid.
+- Composed with aio-agentic-sdlc, GitHub shows the framework's order (R38). An
+  item exported with a `guid` may carry `framework_score` (Seam A
+  `seam-a-work` v2); while it is open its Priority is exactly that score, with
+  no second dependency boost, and done work still scores zero. Items without a
+  `guid` score exactly as before, so standalone use does not change. The
+  shared fixture pins the score on both sides.
 
 ### Fixed
 

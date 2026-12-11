@@ -75,6 +75,34 @@ class ManifestValidationTests(unittest.TestCase):
         normalized = validate_manifest(data)
 
         self.assertEqual("A-1", normalized["items"][1]["parent"])
+    def test_accepts_a_framework_score_on_an_item_with_a_guid(self) -> None:
+        backlog_item = item("T-1")
+        backlog_item["guid"] = "3f2b8c1e-6d4a-4b7e-9c2f-8a1d5e6f7a90"
+        backlog_item["framework_score"] = 6.5
+        data = manifest(backlog_item)
+        data["schema_version"] = 2
+
+        normalized = validate_manifest(data)
+
+        self.assertEqual(6.5, normalized["items"][0]["framework_score"])
+
+    def test_rejects_a_framework_score_without_a_guid(self) -> None:
+        backlog_item = item("T-1")
+        backlog_item["framework_score"] = 3
+        with self.assertRaisesRegex(ManifestError, "framework_score without a guid"):
+            validate_manifest(manifest(backlog_item))
+
+    def test_rejects_a_negative_or_non_numeric_framework_score(self) -> None:
+        for bad in (-1, "high", True, float("nan"), float("inf")):
+            backlog_item = item("T-1")
+            backlog_item["guid"] = "3f2b8c1e-6d4a-4b7e-9c2f-8a1d5e6f7a90"
+            backlog_item["framework_score"] = bad
+            data = manifest(backlog_item)
+            data["schema_version"] = 2
+            with self.subTest(bad=bad), self.assertRaisesRegex(
+                ManifestError, "finite number"
+            ):
+                validate_manifest(data)
 
     def test_rejects_dependency_cycle_with_the_cycle_path(self) -> None:
         data = manifest(
