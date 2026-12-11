@@ -128,6 +128,22 @@ def _parser() -> argparse.ArgumentParser:
         help="CLAUDE_CONFIG_DIR with only the plugin under test installed",
     )
     claude_code.add_argument("--case", dest="cases", action="append")
+
+    antigravity = commands.add_parser(
+        "antigravity",
+        help="Run corpus cases in fresh Antigravity conversations (S-R31-3)",
+    )
+    antigravity.add_argument("--output", required=True)
+    antigravity.add_argument(
+        "--home",
+        required=True,
+        help="Empty private home; the plugin is installed into it and nothing else",
+    )
+    antigravity.add_argument(
+        "--plugin-root",
+        help="Plugin checkout to install (default: this repository)",
+    )
+    antigravity.add_argument("--case", dest="cases", action="append")
     return parser
 
 
@@ -179,6 +195,34 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             _write_json(output / "claude-code-results.json", results)
             counts: dict[str, int] = {}
+            for result in results:
+                counts[result["status"]] = counts.get(result["status"], 0) + 1
+            print(json.dumps({"cases": len(results), "by_status": counts}, indent=2))
+            return 0 if not counts.get("fail") else 1
+        if args.command == "antigravity":
+            from evals.installed_plugin.antigravity import (
+                child_environment as agy_environment,
+                run_corpus as agy_run_corpus,
+            )
+
+            output = Path(args.output).resolve()
+            gh_dir = output / "gh-config-empty"
+            gh_dir.mkdir(parents=True, exist_ok=True)
+            home = Path(args.home).resolve()
+            home.mkdir(parents=True, exist_ok=True)
+            plugin_root = (
+                Path(args.plugin_root).resolve()
+                if args.plugin_root
+                else Path(__file__).resolve().parents[1]
+            )
+            results = agy_run_corpus(
+                output,
+                agy_environment(home, gh_dir),
+                plugin_root,
+                cases=args.cases,
+            )
+            _write_json(output / "antigravity-results.json", results)
+            counts = {}
             for result in results:
                 counts[result["status"]] = counts.get(result["status"], 0) + 1
             print(json.dumps({"cases": len(results), "by_status": counts}, indent=2))
