@@ -38,6 +38,43 @@ class ManifestValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ManifestError, "must be a direct child"):
             validate_manifest(data)
 
+    def test_accepts_a_task_directly_under_a_feature(self) -> None:
+        data = manifest(
+            item("F-1", item_type="Feature"),
+            item("T-1", item_type="Task", parent="F-1"),
+        )
+
+        normalized = validate_manifest(data)
+
+        self.assertEqual("F-1", normalized["items"][1]["parent"])
+
+    def test_rejects_a_task_directly_under_an_epic(self) -> None:
+        data = manifest(
+            item("E-1", item_type="Epic"),
+            item("T-1", item_type="Task", parent="E-1"),
+        )
+        with self.assertRaisesRegex(ManifestError, "must be a direct child"):
+            validate_manifest(data)
+
+    def test_only_the_last_level_may_skip_a_level(self) -> None:
+        data = manifest(
+            item("E-1", item_type="Epic"),
+            item("S-1", item_type="Story", parent="E-1"),
+        )
+        with self.assertRaisesRegex(ManifestError, "must be a direct child"):
+            validate_manifest(data)
+
+    def test_the_last_level_of_a_custom_hierarchy_may_skip_one_level(self) -> None:
+        data = manifest(
+            item("A-1", item_type="Area"),
+            item("C-1", item_type="Chore", parent="A-1"),
+        )
+        data["workflow"]["hierarchy"] = [["Area"], ["Item"], ["Chore"]]
+        data["workflow"]["work_item_types"] = ["Item", "Chore"]
+
+        normalized = validate_manifest(data)
+
+        self.assertEqual("A-1", normalized["items"][1]["parent"])
     def test_accepts_a_framework_score_on_an_item_with_a_guid(self) -> None:
         backlog_item = item("T-1")
         backlog_item["guid"] = "3f2b8c1e-6d4a-4b7e-9c2f-8a1d5e6f7a90"

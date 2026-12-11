@@ -16,6 +16,11 @@ The format follows Keep a Changelog, and releases use semantic versioning.
   (refuses until the owner records a destination) complete the set. A project
   that never runs `usage enable` gets no files. See
   [docs/usage-evidence.md](docs/usage-evidence.md).
+- A Task may sit directly under a Feature, so a small chore no longer has to be
+  typed as a Story (R24). Only the hierarchy's last level may skip a level, and
+  only one; a custom hierarchy gets the same rule for its last level. Adoption
+  proposes such a parent instead of withholding it. Manifests that were valid
+  stay valid.
 - Composed with aio-agentic-sdlc, GitHub shows the framework's order (R38). An
   item exported with a `guid` may carry `framework_score` (Seam A
   `seam-a-work` v2); while it is open its Priority is exactly that score, with

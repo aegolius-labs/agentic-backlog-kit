@@ -135,6 +135,23 @@ def _hierarchy_levels(hierarchy: list[list[str]] | tuple[tuple[str, ...], ...]) 
     return levels
 
 
+def parent_allowed(levels: dict[str, int], child_type: str, parent_type: str) -> bool:
+    """Return whether ``parent_type`` may be the parent of ``child_type``.
+
+    A parent sits exactly one level above its child. The one exception is the
+    last level (``Task`` by default): it may also sit two levels down, directly
+    under a ``Feature``, so a small chore is not overstated as a ``Story``
+    (R24, owner decision 2026-12-11).
+    """
+
+    child_level = levels[child_type]
+    parent_level = levels[parent_type]
+    if child_level == parent_level + 1:
+        return True
+    leaf_level = max(levels.values())
+    return child_level == leaf_level and child_level == parent_level + 2
+
+
 def _find_dependency_cycle(items: dict[str, dict[str, Any]]) -> list[str] | None:
     """Detect a dependency cycle iteratively so deep graphs cannot exhaust the stack.
 
@@ -461,7 +478,7 @@ def validate_manifest(data: dict[str, Any]) -> dict[str, Any]:
             if parent_id not in by_id:
                 raise ManifestError(f"Item '{item_id}' references unknown parent '{parent_id}'")
             parent_type = by_id[parent_id]["type"]
-            if levels[backlog_item["type"]] != levels[parent_type] + 1:
+            if not parent_allowed(levels, backlog_item["type"], parent_type):
                 raise ManifestError(
                     f"Item '{item_id}' type '{backlog_item['type']}' must be a direct child "
                     f"of parent '{parent_id}' type '{parent_type}'"
