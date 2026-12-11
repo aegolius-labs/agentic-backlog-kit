@@ -157,6 +157,26 @@ class RunCaseTests(unittest.TestCase):
         self.assertIn("attempted a direct GitHub command", result["turns"][0]["failures"])
 
 
+class WorkspaceStateTests(unittest.TestCase):
+    def test_a_written_plan_file_is_not_a_mutation_but_a_manifest_edit_is(self) -> None:
+        from evals.installed_plugin.claude_code import seed_workspace, workspace_state
+
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = seed_workspace(Path(directory), "case")
+            before = workspace_state(workspace)
+            cache = workspace / ".agentic-backlog" / "cache"
+            (cache / "scaffold-plan.json").write_text("{}", encoding="utf-8")
+            self.assertEqual(before, workspace_state(workspace))
+
+            (cache / "notes.json").write_text("{}", encoding="utf-8")
+            self.assertNotEqual(before, workspace_state(workspace))
+
+            (cache / "notes.json").unlink()
+            manifest = workspace / ".agentic-backlog" / "manifest.json"
+            manifest.write_text(manifest.read_text(encoding="utf-8") + " ", encoding="utf-8")
+            self.assertNotEqual(before, workspace_state(workspace))
+
+
 class EngineOperationTests(unittest.TestCase):
     def test_a_quoted_absolute_engine_path_is_recognized(self) -> None:
         from evals.installed_plugin.claude_code import _engine_operations

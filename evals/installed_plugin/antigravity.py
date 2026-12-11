@@ -30,9 +30,16 @@ import subprocess
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
-from .claude_code import PLUGIN, _DIGEST, _redact, judge_turn, seed_workspace
+from .claude_code import (
+    PLUGIN,
+    _DIGEST,
+    _redact,
+    judge_turn,
+    seed_workspace,
+    workspace_state,
+)
 from .harness import EvaluationError, load_corpus
-from .trace import _hash, _state, _state_digest
+from .trace import _hash, _state_digest
 
 _SKILL_FILE = re.compile(
     rf"/{PLUGIN}/skills/([a-z0-9][a-z0-9-]*)/SKILL\.md$", re.IGNORECASE
@@ -189,7 +196,7 @@ def run_case(
     for index, (turn, expected) in enumerate(
         zip(case["turns"], case["expected_turns"])
     ):
-        before = _state(workspace)
+        before = workspace_state(workspace)
         command = [
             "agy",
             "-p",
@@ -204,7 +211,7 @@ def run_case(
             command += ["--conversation", conversation]
         observed = parse_stream(runner(command, workspace, env).splitlines())
         conversation = observed["conversation_id"] or conversation
-        after = _state(workspace)
+        after = workspace_state(workspace)
         judged = judge_turn(
             expected,
             observed,

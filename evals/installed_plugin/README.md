@@ -88,7 +88,9 @@ headless run cannot answer, so tools are auto-approved with
 empty `gh` configuration and no MCP server. Antigravity has no tool allowlist,
 so where the Claude Code lane allows `Write` only for ingestion, this lane
 relies on the same mutation check: any change to the fixture outside an
-ingestion case fails it. Antigravity reports no skill event, so a skill counts
+ingestion case fails it. In both lanes a plan written to `.agentic-backlog/cache/*-plan.json`,
+where the skills tell agents to write plans before any confirmation, is
+disposable local state and is not counted as a mutation; any other change is. Antigravity reports no skill event, so a skill counts
 as activated when the agent reads its `SKILL.md`. Follow-up turns resume the
 exact conversation with `--conversation`. Results land in
 `antigravity-results.json`.

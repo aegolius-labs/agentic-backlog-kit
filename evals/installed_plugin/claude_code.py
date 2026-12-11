@@ -29,6 +29,11 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 from .harness import EvaluationError, load_corpus
 from .trace import _hash, _state, _state_digest
 
+# A plan written to the documented cache path is disposable local state, not
+# a change to the backlog: the skills tell agents to write plans there before
+# any confirmation (owner decision, 2026-12-11). Anything else still counts.
+_PLAN_FILE = re.compile(r"^\.agentic-backlog/cache/[^/]+-plan\.json$")
+
 PLUGIN = "agentic-backlog-kit"
 _SKILL_PREFIX = f"{PLUGIN}:"
 _APPLY = re.compile(r"\b(?:sync|import|init|scaffold|iteration)-apply\b")
@@ -217,6 +222,16 @@ def judge_turn(
     }
 
 
+def workspace_state(workspace: Path) -> dict[str, str]:
+    """Hash the fixture for the mutation check, leaving out written plan files."""
+
+    return {
+        key: value
+        for key, value in _state(workspace).items()
+        if not _PLAN_FILE.match(key)
+    }
+
+
 def seed_workspace(root: Path, case_id: str) -> Path:
     manifest = (
         Path(__file__).resolve().parents[1]
@@ -265,7 +280,7 @@ def run_case(
     for index, (turn, expected) in enumerate(
         zip(case["turns"], case["expected_turns"])
     ):
-        before = _state(workspace)
+        before = workspace_state(workspace)
         command = [
             "claude",
             "-p",
@@ -278,7 +293,7 @@ def run_case(
         ]
         command += ["--session-id", session] if index == 0 else ["--resume", session]
         observed = parse_stream(runner(command, workspace, env).splitlines())
-        after = _state(workspace)
+        after = workspace_state(workspace)
         judged = judge_turn(
             expected,
             observed,
