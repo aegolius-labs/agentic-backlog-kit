@@ -69,6 +69,30 @@ session. Results land in `claude-code-results.json`; the committed evidence for
 v0.18.0 is `evidence.claude-code-v0.18.0.json`, summarized in
 `docs/validation.md`.
 
+## Antigravity lane (S-R31-3)
+
+The same corpus runs in fresh Antigravity conversations (`agy -p`). Antigravity
+has no configuration-directory flag, so the child gets a private, empty home
+(`USERPROFILE` and `HOME`); the lane installs the plugin into it with
+`agy plugin install <checkout>` and refuses to run unless `agy plugin list`
+then shows it. Check out the release under test first:
+
+    git checkout vX.Y.Z
+    python scripts/installed_plugin_eval.py antigravity --output <run-dir> --home <empty-dir> [--case ID ...]
+
+The private home keeps the operator's other plugins and global instructions
+out of the run; Antigravity keeps its sign-in elsewhere, so authentication
+still works. A fresh home asks for review before each tool call, which a
+headless run cannot answer, so tools are auto-approved with
+`--dangerously-skip-permissions`. The child still gets no GitHub token, an
+empty `gh` configuration and no MCP server. Antigravity has no tool allowlist,
+so where the Claude Code lane allows `Write` only for ingestion, this lane
+relies on the same mutation check: any change to the fixture outside an
+ingestion case fails it. Antigravity reports no skill event, so a skill counts
+as activated when the agent reads its `SKILL.md`. Follow-up turns resume the
+exact conversation with `--conversation`. Results land in
+`antigravity-results.json`.
+
 ## Record and verify fresh-task results
 
 ### Bounded installed-CLI traces
