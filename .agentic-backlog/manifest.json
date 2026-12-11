@@ -799,7 +799,7 @@
       "effort": 3,
       "business_value": 2,
       "enabler_value": 1,
-      "status": "Inbox",
+      "status": "Refining",
       "maturity": "idea",
       "sprint": null
     },
@@ -935,11 +935,12 @@
       "maturity": "refined",
       "type": "Feature",
       "parent": "EPIC-PROD",
-      "title": "R31 - Re-verify agent behavior on the current release in both hosts",
+      "title": "R31 - Re-verify agent behavior on the current release in every host",
       "description": "The installed-plugin evaluation last ran on 0.1.0 in Codex (2026-08-31). Eleven releases and new skills later, nothing shows agents still use the skills correctly, and Claude Code has never had an end-to-end evaluation.",
       "acceptance_criteria": [
         "The installed-plugin evaluation passes on the current release in Codex",
-        "An equivalent evaluation passes in Claude Code"
+        "An equivalent evaluation passes in Claude Code",
+        "An equivalent evaluation passes in Antigravity"
       ],
       "impact": 4,
       "effort": 3,
@@ -1679,6 +1680,26 @@
       "enabler_value": 3
     },
     {
+      "id": "S-R31-3",
+      "depends_on": [],
+      "sprint": null,
+      "status": "Ready",
+      "maturity": "refined",
+      "type": "Story",
+      "parent": "R31",
+      "title": "Run the installed-plugin evaluation in Antigravity on the current release",
+      "description": "Antigravity became an equally supported host on 2026-11-02 and the 1.0 criteria now require it (owner decision, 2026-12-11). Add an Antigravity executor to the installed-plugin harness and run the corpus against the same release as the other hosts.",
+      "acceptance_criteria": [
+        "The harness drives Antigravity headlessly with the installed plugin",
+        "The corpus covers every current skill",
+        "Results are recorded against the exact release version"
+      ],
+      "impact": 4,
+      "effort": 3,
+      "business_value": 3,
+      "enabler_value": 3
+    },
+    {
       "id": "S-R33-1",
       "depends_on": [],
       "sprint": null,
@@ -1818,6 +1839,26 @@
       "business_value": 3,
       "enabler_value": 3,
       "status": "Inbox",
+      "maturity": "refined",
+      "sprint": null
+    },
+    {
+      "id": "R38",
+      "title": "R38 - Show the framework's order when composed",
+      "type": "Feature",
+      "description": "In the composed system the framework already orders the work, and the kit recomputes its own Priority from the impact and effort Seam A exports. Extend the Seam A work contract additively so an exported item carries the framework's order, and project it as Priority for items with a guid.",
+      "acceptance_criteria": [
+        "For a manifest exported by the framework, the Priority shown on GitHub matches the framework's order",
+        "The shared fixture pins it on both sides",
+        "A standalone manifest scores exactly as before"
+      ],
+      "parent": "EPIC-UNSCHED",
+      "depends_on": [],
+      "impact": 3,
+      "effort": 3,
+      "business_value": 3,
+      "enabler_value": 2,
+      "status": "Refining",
       "maturity": "refined",
       "sprint": null
     }

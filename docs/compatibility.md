@@ -91,7 +91,7 @@ instead.
 | 1-3, 5, 6, 9, 10, 13 | Met; see the readiness report and R28, R29, R32, R33, R35 |
 | 4 - Closes the work lifecycle | R10, all four stories, with its post-merge sync converged |
 | 7 - Installs without cloning, with a quickstart | S-R30-2: the [quickstart](quickstart.md) followed end to end on a fresh fixture, with evidence in [validation.md](validation.md) |
-| 8 - Agent behavior verified on the current release | S-R31-1 and S-R31-2: the installed-plugin corpus run in both Codex and Claude Code against one release |
+| 8 - Agent behavior verified on the current release | S-R31-1, S-R31-2 and S-R31-3: the installed-plugin corpus run in Codex, Claude Code and Antigravity against one release (Antigravity added 2026-12-11) |
 | 11 - Stability promise | This policy |
 | 12 - Proven outside Aegolius Labs | R34: one outside team has run the quickstart on its own repository and relied on the kit for at least one sprint |
 
