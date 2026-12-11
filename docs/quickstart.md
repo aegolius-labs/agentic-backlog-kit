@@ -176,8 +176,9 @@ abk validate
 
 `parent` becomes a GitHub sub-issue link and `depends_on` a "blocked by" link
 on the first sync. A parent must sit exactly one level above its child:
-Initiative, then Epic, then Feature, then Story or Bug, then Task. `validate`
-rejects a skipped level, an unknown ID, and a dependency cycle before anything
+Initiative, then Epic, then Feature, then Story or Bug, then Task. The one
+exception is a small chore: a Task may sit directly under a Feature. `validate`
+rejects any other skipped level, an unknown ID, and a dependency cycle before anything
 reaches GitHub. The reset story scores higher than the email story, but
 `abk next` will not offer it until the email story is done:
 `abk next --explain 3` selects `S-EMAIL` and lists the reset story as passed

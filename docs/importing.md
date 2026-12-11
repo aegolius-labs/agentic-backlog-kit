@@ -90,7 +90,8 @@ own rules allow. Everything else is dropped and reported under
 | --- | --- |
 | Parent is adopted in this same plan, one hierarchy level above | Proposed |
 | Parent is already a managed item, one level above | Proposed |
-| Parent is not exactly one level above the child | Withheld — the hierarchy forbids it |
+| Task whose parent is a Feature | Proposed |
+| Any other parent not exactly one level above the child | Withheld — the hierarchy forbids it |
 | Related issue is neither managed nor part of this adoption | Withheld — the id would not exist |
 | Related issue carries a marker the manifest does not record | Withheld — run `import-reconcile` first, then re-plan |
 | A dependency that would close a cycle | Withheld — the earlier edge wins, deterministically by item id |

@@ -27,7 +27,8 @@ A relationship is proposed only when the manifest can express it. Everything els
 | --- | --- |
 | Parent adopted in this same plan, one hierarchy level above | Proposed |
 | Parent already a managed item, one level above | Proposed |
-| Parent not exactly one level above the child | Withheld |
+| Task whose parent is a Feature | Proposed |
+| Any other parent not exactly one level above the child | Withheld |
 | Related issue neither managed nor part of this adoption | Withheld |
 | Related issue marked but not recorded in the manifest | Withheld — reconcile first, then re-plan |
 | Dependency that would close a cycle | Withheld — the earlier edge wins, deterministically by item id |
