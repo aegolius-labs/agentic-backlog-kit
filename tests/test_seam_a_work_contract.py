@@ -35,7 +35,7 @@ class SeamAWorkContractTests(unittest.TestCase):
         fixture = _fixture()
 
         self.assertEqual("seam-a-work", fixture["contract"])
-        self.assertEqual(1, fixture["contract_version"])
+        self.assertEqual(2, fixture["contract_version"])
 
     def test_base_and_exported_manifests_are_valid(self) -> None:
         fixture = _fixture()
@@ -70,6 +70,28 @@ class SeamAWorkContractTests(unittest.TestCase):
         self.assertTrue(ranked)
         planned = {action.item_id for action in plan.actions}
         self.assertEqual({item["id"] for item in manifest["items"]}, planned)
+
+    def test_priority_shows_the_framework_score_for_exported_work(self) -> None:
+        # R38: the Priority projected for an exported item is the framework's
+        # own score, not a second ranking by the kit.
+        manifest = validate_manifest(deepcopy(_fixture()["manifest"]))
+        exported = {i["id"]: i["framework_score"] for i in manifest["items"] if i.get("guid")}
+
+        ranked = {entry.id: entry.priority_score for entry in prioritize(manifest)}
+
+        self.assertTrue(exported)
+        for item_id, framework_score in exported.items():
+            self.assertEqual(framework_score, ranked[item_id])
+
+    def test_items_without_a_guid_keep_the_kit_scoring(self) -> None:
+        fixture = _fixture()
+        alone = deepcopy(fixture["base_manifest"])
+        composed = validate_manifest(deepcopy(fixture["manifest"]))
+
+        standalone = {e.id: e.priority_score for e in prioritize(alone)}
+        mixed = {e.id: e.priority_score for e in prioritize(composed)}
+
+        self.assertEqual(standalone["S-HAND"], mixed["S-HAND"])
 
 
 if __name__ == "__main__":
