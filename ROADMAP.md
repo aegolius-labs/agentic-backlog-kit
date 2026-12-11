@@ -581,7 +581,7 @@ next, who did not watch the last session work. See
 
 #### R24 - Reconsider hierarchy expressiveness for small work
 
-- **Status:** Decided 2026-12-11 by the owner: a Task may sit directly under a Feature as well as under a Story or Bug. Scheduled.
+- **Status:** Complete on 2026-12-11. The owner decided that a Task may sit directly under a Feature as well as under a Story or Bug; validation, adoption and the skills accept it, and only the hierarchy's last level may skip a level.
 - **Importance:** Low
 - **Complexity:** Medium
 - **Context:** The hierarchy is a strict ladder and a parent must be exactly one level above its child, so a small chore directly under a Feature has no type: `Task` is reserved for level 5 under a `Story` or `Bug`. Six decomposed items in the kit's own backlog were written as Tasks and had to be retyped as Stories, which overstates them.
