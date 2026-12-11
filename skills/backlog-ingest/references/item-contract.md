@@ -7,7 +7,7 @@ Classification:
 - Feature: cohesive user-visible capability.
 - Story: user-centered, independently demonstrable slice.
 - Bug: defect or regression at the Story layer.
-- Task: implementation or operational work beneath a Story or Bug.
+- Task: implementation or operational work beneath a Story or Bug, or a small chore directly beneath a Feature.
 
 Scoring inputs are integers. Impact, Effort, and Business Value range from 1 to 5; Enabler Value ranges from 0 to 5. Enabler Value measures how strongly the item unlocks other delivery, architecture, compliance, or operational work.
 

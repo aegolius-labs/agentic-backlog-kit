@@ -466,6 +466,19 @@ class RelationshipInferenceTests(unittest.TestCase):
             "the hierarchy does not allow", plan.withheld_relationships["GH-8"][0]
         )
 
+    def test_proposes_a_task_directly_under_a_feature(self) -> None:
+        plan = build_import_plan(
+            manifest(),
+            [
+                _related_issue(7, issue_type="Feature"),
+                _related_issue(8, issue_type="Task", parent=_related(7)),
+            ],
+            infer_relationships=True,
+        )
+
+        self.assertEqual("GH-7", plan.items[1]["parent"])
+        self.assertEqual({}, plan.withheld_relationships)
+
     def test_withholds_a_parent_that_is_marked_but_unrecorded(self) -> None:
         plan = build_import_plan(
             manifest(),

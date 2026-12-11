@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from typing import Any, Callable, Iterable
 
 from .execution import ApplyReceipt, Journal, failure_hint, receipt, state_fingerprint
-from .manifest import ManifestError, validate_manifest
+from .manifest import ManifestError, parent_allowed, validate_manifest
 from .sync import ApplyAuthorizationError, extract_guid, extract_item_id
 
 
@@ -273,7 +273,7 @@ def _infer_relationships(
         if parent_id is None:
             continue
         parent_type = known_types[parent_id]
-        if levels[item["type"]] != levels[parent_type] + 1:
+        if not parent_allowed(levels, item["type"], parent_type):
             withhold(
                 item["id"],
                 f"parent: '{parent_id}' is type '{parent_type}' and this item is "

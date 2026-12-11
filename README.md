@@ -25,7 +25,7 @@ Read this before installing.
 
 ## What is included
 
-- `Initiative -> Epic -> Feature -> Story/Bug -> Task` hierarchy backed by GitHub sub-issues.
+- `Initiative -> Epic -> Feature -> Story/Bug -> Task` hierarchy backed by GitHub sub-issues; a small Task may also sit directly under a Feature.
 - Native GitHub issue dependencies for blocking relationships.
 - Impact, Effort, Business Value, Enabler Value, and recursive dependency scoring.
 - Dependency-safe, capacity-aware sprint planning against refreshed active/completed iteration state.
