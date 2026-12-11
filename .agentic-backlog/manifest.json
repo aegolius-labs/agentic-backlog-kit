@@ -799,8 +799,8 @@
       "effort": 3,
       "business_value": 2,
       "enabler_value": 1,
-      "status": "Refining",
-      "maturity": "idea",
+      "status": "Done",
+      "maturity": "ready",
       "sprint": null
     },
     {
@@ -1838,8 +1838,8 @@
       "effort": 3,
       "business_value": 3,
       "enabler_value": 3,
-      "status": "Inbox",
-      "maturity": "refined",
+      "status": "Done",
+      "maturity": "ready",
       "sprint": null
     },
     {
@@ -1858,8 +1858,8 @@
       "effort": 3,
       "business_value": 3,
       "enabler_value": 2,
-      "status": "Refining",
-      "maturity": "refined",
+      "status": "Done",
+      "maturity": "ready",
       "sprint": null
     }
   ]
