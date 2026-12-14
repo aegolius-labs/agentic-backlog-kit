@@ -20,9 +20,9 @@ This repository packages host-portable agent skills and a deterministic Python e
 - Composed with that framework, this kit is a one-way projection of work onto
   GitHub for human and team visibility. It does not decide what should be built.
 - Composed, the framework's scoring engine orders the work, and this kit's
-  projection should show that order (owner direction, 2026-11-11). The engine
-  does not do this yet: it computes its own Priority from the inputs the
-  framework exports (ROADMAP R38). Standalone, this kit's scoring decides.
+  projection should show that order (owner direction, 2026-11-11). Since R38
+  (2026-12-11) Priority shows the framework's own `framework_score` when the
+  exported work carries one. Standalone, this kit's scoring decides.
 - Used standalone, GitHub is the system of record outright. Standalone use is a
   supported configuration, not a degraded mode.
 - Downstream state flows back as evidence, never as intent.

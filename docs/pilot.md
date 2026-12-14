@@ -18,8 +18,8 @@ never closes one because it stopped being listed.
 - A repository owned by an organization or a personal account, with its
   GitHub Project owned by the same account.
 - One repository. Cross-repository backlogs are out of scope for now.
-- Someone who will use Claude Code or Codex as the agent host. The engine also
-  runs on its own from the command line.
+- Someone who will use Claude Code, Codex or Antigravity as the agent host.
+  The engine also runs on its own from the command line.
 - github.com, not GitHub Enterprise Server.
 
 ## Licensing
