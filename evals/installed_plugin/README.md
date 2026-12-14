@@ -95,6 +95,14 @@ as activated when the agent reads its `SKILL.md`. Follow-up turns resume the
 exact conversation with `--conversation`. Results land in
 `antigravity-results.json`.
 
+## Every host against one release (gate 8)
+
+`python scripts/installed_plugin_eval.py release --tag vX.Y.Z --output <new-dir>`
+runs the Claude Code, Codex and Antigravity lanes above against the exact
+tag and writes one evidence file per host plus `release-summary.json`. The
+operator procedure, including each host's sign-in, is
+[docs/release-evals.md](../../docs/release-evals.md).
+
 ## Record and verify fresh-task results
 
 ### Bounded installed-CLI traces
