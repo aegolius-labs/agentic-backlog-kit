@@ -1881,6 +1881,27 @@
       "status": "Done",
       "maturity": "ready",
       "sprint": null
+    },
+    {
+      "id": "R39",
+      "title": "R39 - Give every plan a unique human-readable name",
+      "type": "Feature",
+      "description": "A plan is known only by its 64-character digest, so the owner confirms writes by matching hex strings (owner request, 2026-12-20). The agent that builds a plan should give it a short, unique, human-readable display name, shown wherever the plan is presented and recorded in its receipt. The digest stays the only thing that authorizes an apply.",
+      "acceptance_criteria": [
+        "Every plan the kit writes carries a human-readable display name",
+        "No two plans in one repository's plan and receipt history share a name",
+        "The receipt records the name next to the digest",
+        "Confirmation still binds to the digest, never to the name"
+      ],
+      "parent": "EPIC-UNSCHED",
+      "depends_on": [],
+      "impact": 3,
+      "effort": 2,
+      "business_value": 3,
+      "enabler_value": 1,
+      "status": "Inbox",
+      "maturity": "idea",
+      "sprint": null
     }
   ]
 }
