@@ -54,6 +54,12 @@ body:
     id: wanted
     attributes:
       label: What would have helped
+  - type: checkboxes
+    id: insider
+    attributes:
+      label: Inside knowledge
+      options:
+        - label: I got past this only because I know how the kit works inside, or read its source.
   - type: dropdown
     id: keep
     attributes:
