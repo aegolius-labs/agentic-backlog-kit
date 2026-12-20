@@ -938,9 +938,9 @@
       "title": "R31 - Re-verify agent behavior on the current release in every host",
       "description": "The installed-plugin evaluation last ran on 0.1.0 in Codex (2026-08-31). Eleven releases and new skills later, nothing shows agents still use the skills correctly, and Claude Code has never had an end-to-end evaluation.",
       "acceptance_criteria": [
-        "The installed-plugin evaluation passes on the current release in Codex",
-        "An equivalent evaluation passes in Claude Code",
-        "An equivalent evaluation passes in Antigravity"
+        "An equivalent evaluation passes in Claude Code on the release 1.0 is cut from",
+        "The installed-plugin evaluation passes on the current release in Codex (after 1.0)",
+        "An equivalent evaluation passes in Antigravity (after 1.0)"
       ],
       "impact": 4,
       "effort": 3,
@@ -990,7 +990,6 @@
       "id": "R34",
       "depends_on": [
         "S-R30-2",
-        "S-R31-1",
         "S-R31-2"
       ],
       "sprint": null,
@@ -998,11 +997,12 @@
       "maturity": "refined",
       "type": "Feature",
       "parent": "EPIC-PROD",
-      "title": "R34 - Prove it with one outside pilot",
-      "description": "Nobody outside Aegolius Labs has used the kit: no external issues, and clone traffic is mostly our own automation. One pilot team adopting an existing backlog and running a sprint is the evidence that separates a working prototype from a product. Needs the owner to recruit the pilot.",
+      "title": "R34 - Pilot the kit as an outside user would",
+      "description": "For 1.0 the owner pilots the kit on a fresh test repository of their own and files feedback as GitHub issues from an outside user's point of view (owner decision, 2026-12-20). This is weaker evidence than an outside team, since the owner knows the internals; issues flag when inside knowledge was needed. An outside team's pilot is a goal after 1.0.",
       "acceptance_criteria": [
-        "One team outside Aegolius Labs adopts an existing backlog and completes a sprint cycle",
-        "Their friction is recorded against the responsible items"
+        "The owner reaches a converged sync and completes a sprint cycle on a fresh test repository without reading the kit's source",
+        "Every friction point is filed through the Pilot feedback or Bug report form",
+        "A Retrospective issue records whether the owner would keep using the kit"
       ],
       "impact": 4,
       "effort": 3,
@@ -1650,7 +1650,7 @@
       "type": "Story",
       "parent": "R31",
       "title": "Re-run the installed-plugin evaluation in Codex on the current release",
-      "description": "Re-run the R06 installed-plugin corpus against the latest release, including the adoption skill added since.",
+      "description": "Re-run the R06 installed-plugin corpus against the latest release, including the adoption skill added since. Deferred past 1.0 (owner decision, 2026-12-20): 1.0 gate 8 now needs only Claude Code.",
       "acceptance_criteria": [
         "The corpus covers every current skill",
         "Results are recorded against the exact release version"
@@ -1688,10 +1688,30 @@
       "type": "Story",
       "parent": "R31",
       "title": "Run the installed-plugin evaluation in Antigravity on the current release",
-      "description": "Antigravity became an equally supported host on 2026-11-02 and the 1.0 criteria now require it (owner decision, 2026-12-11). Add an Antigravity executor to the installed-plugin harness and run the corpus against the same release as the other hosts.",
+      "description": "Antigravity became an equally supported host on 2026-11-02. Add an Antigravity executor to the installed-plugin harness and run the corpus against a current release. Deferred past 1.0 (owner decision, 2026-12-20): 1.0 gate 8 now needs only Claude Code.",
       "acceptance_criteria": [
         "The harness drives Antigravity headlessly with the installed plugin",
         "The corpus covers every current skill",
+        "Results are recorded against the exact release version"
+      ],
+      "impact": 4,
+      "effort": 3,
+      "business_value": 3,
+      "enabler_value": 3
+    },
+    {
+      "id": "S-R31-4",
+      "depends_on": [],
+      "sprint": null,
+      "status": "Ready",
+      "maturity": "ready",
+      "type": "Story",
+      "parent": "R31",
+      "title": "Re-run the Claude Code evaluation on the 1.0 candidate",
+      "description": "1.0 gate 8 needs agent behavior verified on the release 1.0 is cut from (owner decision, 2026-12-20). S-R31-2 ran on v0.18.0, so run the same corpus in Claude Code again once the pilot's fixes have shipped.",
+      "acceptance_criteria": [
+        "The corpus covers every current skill",
+        "The corpus runs in Claude Code against the release 1.0 is cut from",
         "Results are recorded against the exact release version"
       ],
       "impact": 4,

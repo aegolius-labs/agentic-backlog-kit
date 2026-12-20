@@ -1,0 +1,71 @@
+name: Pilot feedback
+description: Friction, confusion or a missing capability you hit while piloting the kit.
+labels: ["pilot"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per moment of friction. Rough notes beat polished ones.
+        If the kit did something wrong, use the Bug report form instead.
+        See the [pilot guide](https://github.com/aegolius-labs/agentic-backlog-kit/blob/main/docs/pilot.md).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Confused (did not know what to do next)
+        - Blocked (could not continue without help)
+        - Surprised (it did something I did not expect)
+        - Workaround (I had to go around the kit)
+        - Missing (I needed something it does not do)
+        - Retrospective (end of pilot)
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where in the pilot
+      options:
+        - Install
+        - Quickstart (init, scaffold, first sync)
+        - Adopting existing issues
+        - Ingesting new work
+        - Prioritizing
+        - Sprint planning
+        - Syncing with GitHub
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kit version or commit
+      placeholder: v0.24.0
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you were trying to do, what you did, and where it went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What would have helped
+  - type: checkboxes
+    id: insider
+    attributes:
+      label: Inside knowledge
+      options:
+        - label: I got past this only because I know how the kit works inside, or read its source.
+  - type: dropdown
+    id: keep
+    attributes:
+      label: Right now, would you keep using the kit?
+      options:
+        - "Yes"
+        - Only if this is fixed
+        - "No"
+        - Too early to say

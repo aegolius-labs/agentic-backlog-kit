@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/aegolius-labs/agentic-backlog-kit/security/advisories/new
+    about: Report vulnerabilities privately, never in a public issue. See SECURITY.md.
+  - name: Ask about a commercial license
+    url: https://github.com/aegolius-labs/agentic-backlog-kit/blob/main/COMMERCIAL.md
+    about: For-profit use needs a separate paid license.
