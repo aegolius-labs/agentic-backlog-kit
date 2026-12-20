@@ -21,7 +21,7 @@ gantt
     axisFormat %b %d
 
     section Production readiness - usable by a team other than ours
-    R34 - Prove it with one outside pilot :R34, 2026-09-18, 6d
+    R34 - Pilot the kit as an outside user would :R34, 2026-09-18, 6d
     section Continuous - dogfooding and evidence
     R36 - Dogfood every release on the kit's own backlog :active, R36, 2026-09-24, 2d
     section R31 - Re-verify agent behavior on the current release in...

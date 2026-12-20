@@ -162,8 +162,9 @@ Claude Code run on record, S-R31-2, was on `v0.18.0`, so it does not meet the
 gate on its own. The Codex and Antigravity runs (S-R31-1, S-R31-3) are
 deferred to after 1.0; both hosts stay supported. For R34 the owner will pilot
 the kit on a test project of their own and file feedback as GitHub issues from
-an outside user's point of view, through the new issue forms; whether that
-pilot meets gate 12 is decided separately. Order of work:
+an outside user's point of view, through the new issue forms. The owner then
+decided that this pilot meets gate 12, reworded as "piloted as an outside user
+would"; an outside team's pilot moves to after 1.0. Order of work:
 
 1. R34, the owner's pilot, filed through the issue forms.
 2. Fix what the pilot finds.

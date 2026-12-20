@@ -997,11 +997,12 @@
       "maturity": "refined",
       "type": "Feature",
       "parent": "EPIC-PROD",
-      "title": "R34 - Prove it with one outside pilot",
-      "description": "Nobody outside Aegolius Labs has used the kit: no external issues, and clone traffic is mostly our own automation. One pilot team adopting an existing backlog and running a sprint is the evidence that separates a working prototype from a product. Needs the owner to recruit the pilot.",
+      "title": "R34 - Pilot the kit as an outside user would",
+      "description": "For 1.0 the owner pilots the kit on a fresh test repository of their own and files feedback as GitHub issues from an outside user's point of view (owner decision, 2026-12-20). This is weaker evidence than an outside team, since the owner knows the internals; issues flag when inside knowledge was needed. An outside team's pilot is a goal after 1.0.",
       "acceptance_criteria": [
-        "One team outside Aegolius Labs adopts an existing backlog and completes a sprint cycle",
-        "Their friction is recorded against the responsible items"
+        "The owner reaches a converged sync and completes a sprint cycle on a fresh test repository without reading the kit's source",
+        "Every friction point is filed through the Pilot feedback or Bug report form",
+        "A Retrospective issue records whether the owner would keep using the kit"
       ],
       "impact": 4,
       "effort": 3,
