@@ -1,0 +1,75 @@
+name: Bug report
+description: The kit did something wrong, refused something it should allow, or crashed.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Never paste tokens or credentials. Plans and receipts
+        contain your issue titles and numbers, so redact anything private first.
+  - type: input
+    id: version
+    attributes:
+      label: Kit version or commit
+      description: The release tag, or the commit `claude plugin list` shows for the plugin.
+      placeholder: v0.24.0
+    validations:
+      required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: Agent host
+      options:
+        - Claude Code
+        - Codex
+        - Antigravity
+        - None (engine from the command line)
+    validations:
+      required: true
+  - type: input
+    id: host-version
+    attributes:
+      label: Host version and operating system
+      placeholder: Claude Code 2.1.310 on Windows 11
+  - type: dropdown
+    id: account
+    attributes:
+      label: Repository owner
+      options:
+        - Organization
+        - Personal account
+  - type: dropdown
+    id: transport
+    attributes:
+      label: GitHub transport
+      options:
+        - gh CLI
+        - GH_TOKEN or GITHUB_TOKEN (direct API)
+        - Not sure
+  - type: textarea
+    id: action
+    attributes:
+      label: What you asked or ran
+      description: The prompt you gave the agent, the skill it used, or the exact `backlog.py` command.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the error or output. Paste logs as text, not screenshots.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Plan or receipt (optional, redacted)
+      description: The plan JSON or the receipt under `.agentic-backlog/receipts/`, if a write was involved.
+      render: json

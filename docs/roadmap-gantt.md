@@ -3,11 +3,11 @@
 **Generated. Do not edit by hand.** Regenerate with `abk gantt --offline --lanes 1 --days-per-effort 2`.
 
 - Projection start: `2026-09-18`
-- Projected finish: `2026-10-17`
-- Scheduled items: 5
+- Projected finish: `2026-10-23`
+- Scheduled items: 6
 - Duration basis: 2 day(s) per effort point
 - Parallel lanes: 1
-- Critical path: `S-R31-1 -> R34`
+- Critical path: `R12`
 
 This is a **projection, not an estimate**. Durations come from effort
 points multiplied by one declared factor, and order comes from the
@@ -20,15 +20,16 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %b %d
 
-    section R31 - Re-verify agent behavior on the current release in...
-    Re-run the installed-plugin evaluation in Codex on the cu... :S-R31-1, 2026-09-18, 6d
-    Run the installed-plugin evaluation in Antigravity on the... :S-R31-3, 2026-10-02, 6d
     section Production readiness - usable by a team other than ours
-    R34 - Prove it with one outside pilot :R34, 2026-09-24, 6d
+    R34 - Prove it with one outside pilot :R34, 2026-09-18, 6d
     section Continuous - dogfooding and evidence
-    R36 - Dogfood every release on the kit's own backlog :active, R36, 2026-09-30, 2d
+    R36 - Dogfood every release on the kit's own backlog :active, R36, 2026-09-24, 2d
+    section R31 - Re-verify agent behavior on the current release in...
+    Re-run the installed-plugin evaluation in Codex on the cu... :S-R31-1, 2026-09-26, 6d
+    Run the installed-plugin evaluation in Antigravity on the... :S-R31-3, 2026-10-02, 6d
+    Re-run the Claude Code evaluation on the 1.0 candidate :S-R31-4, 2026-10-08, 6d
     section Unscheduled - portfolio scale
-    R12 - Support multi-repository portfolio planning :R12, 2026-10-08, 10d
+    R12 - Support multi-repository portfolio planning :R12, 2026-10-14, 10d
 ```
 
 ## Not scheduled

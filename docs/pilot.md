@@ -18,8 +18,10 @@ never closes one because it stopped being listed.
 - A repository owned by an organization or a personal account, with its
   GitHub Project owned by the same account.
 - One repository. Cross-repository backlogs are out of scope for now.
-- Someone who will use Claude Code or Codex as the agent host. The engine also
-  runs on its own from the command line.
+- Someone who will use Claude Code as the agent host. Claude Code is the host
+  1.0 is verified on; Codex and Antigravity are supported but not yet
+  re-verified (see the [1.0 criteria](compatibility.md#10-criteria)). The engine
+  also runs on its own from the command line.
 - github.com, not GitHub Enterprise Server.
 
 ## Licensing
@@ -45,11 +47,15 @@ this guide.
 ## What we ask of you
 
 - **A friction log.** Every time you were confused, blocked, surprised, or had
-  to work around the kit, one line with the date and what happened. Rough notes
-  are better than polished ones.
-- **Issues for defects** in
-  [aegolius-labs/agentic-backlog-kit](https://github.com/aegolius-labs/agentic-backlog-kit/issues),
-  with the kit release or commit you installed and the command you ran.
+  to work around the kit, one Pilot feedback issue saying what happened. Rough
+  notes are better than polished ones.
+- **Issues** in
+  [aegolius-labs/agentic-backlog-kit](https://github.com/aegolius-labs/agentic-backlog-kit/issues/new/choose),
+  through its two forms: **Bug report** when the kit did something wrong, and
+  **Pilot feedback** for each friction-log entry and for the retrospective.
+  Pilot feedback carries the `pilot` label, so the whole log can be read back
+  from one filter. Write each issue for a maintainer who has not seen your
+  screen: the kit version, what you asked, what happened.
 - **Plans and receipts on request.** If something went wrong, the plan JSON and
   the apply receipt under `.agentic-backlog/receipts/` let us reproduce it. They
   contain your issue titles and numbers; redact anything private before sharing.
