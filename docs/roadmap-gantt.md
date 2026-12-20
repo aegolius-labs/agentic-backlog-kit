@@ -29,7 +29,7 @@ gantt
     Run the installed-plugin evaluation in Antigravity on the... :S-R31-3, 2026-10-02, 6d
     Re-run the Claude Code evaluation on the 1.0 candidate :S-R31-4, 2026-10-08, 6d
     section Unscheduled - portfolio scale
-    R39 - Give every plan a unique human-readable name :R39, 2026-10-14, 4d
+    R39 - Give every plan and its receipt one unique human-re... :R39, 2026-10-14, 4d
     R12 - Support multi-repository portfolio planning :R12, 2026-10-18, 10d
 ```
 
