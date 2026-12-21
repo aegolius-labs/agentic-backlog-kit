@@ -147,7 +147,7 @@ def _parser() -> argparse.ArgumentParser:
 
     release = commands.add_parser(
         "release",
-        help="Run the full corpus in every host against one release tag (gate 8)",
+        help="Run the full corpus in each host against one release tag (gate 8: Claude Code)",
     )
     release.add_argument("--tag", required=True, help="Release tag under test, such as v0.24.0")
     release.add_argument("--output", required=True, help="New directory for the run and its evidence")

@@ -1,9 +1,17 @@
-# Running the release evaluation in every host
+# Running the release evaluation
 
 Production readiness gate 8 ([1.0 criteria](compatibility.md#10-criteria))
-needs the installed-plugin corpus to pass in Codex, Claude Code and
-Antigravity against **one** release. Each host needs its own sign-in, so the
-run happens on the owner's machine. This page is the whole procedure.
+needs the installed-plugin corpus to pass in Claude Code against the release
+1.0 is cut from (S-R31-4). Codex and Antigravity runs (S-R31-1, S-R31-3) are
+deferred past 1.0 and use the same command. Each host needs its own sign-in,
+so the run happens on the owner's machine. This page is the whole procedure.
+
+For 1.0, only the Claude Code row below is needed:
+
+```bash
+git fetch --tags
+python scripts/installed_plugin_eval.py release --tag vX.Y.Z --output ../abk-release-vX.Y.Z --host claude-code
+```
 
 ## One-time setup (about 15 minutes)
 
@@ -22,9 +30,9 @@ API account with credit. The earlier Codex run stopped on credit, not on the
 plugin; the lane reports a provider refusal as `blocked`, never as a plugin
 failure.
 
-## The run (one command)
+## Every host (after 1.0)
 
-From an up-to-date checkout of this repository:
+From an up-to-date checkout of this repository, with no `--host`:
 
 ```bash
 git fetch --tags
@@ -41,8 +49,8 @@ It does, in order:
    GitHub token, an empty `gh` configuration and no MCP server, so nothing can
    reach GitHub.
 4. Writes `evidence.<host>-vX.Y.Z.json` for each host and
-   `release-summary.json`, whose `gate_met` is `true` only when all three
-   hosts passed every case.
+   `release-summary.json`, whose `gate_met` is `true` when Claude Code passed
+   every case. Other hosts are reported but do not decide the gate.
 
 `--host codex` (repeatable) runs one host only, for a retry.
 

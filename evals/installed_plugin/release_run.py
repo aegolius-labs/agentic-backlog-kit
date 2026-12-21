@@ -1,7 +1,9 @@
-"""Run the installed-plugin corpus in every host against one release (gate 8).
+"""Run the installed-plugin corpus in each host against one release (gate 8).
 
 Production readiness gate 8 asks for the installed-plugin corpus to pass in
-Codex, Claude Code and Antigravity against the same release. Each lane already
+Claude Code against the release 1.0 is cut from (S-R31-4, owner decision,
+2026-12-20). Codex and Antigravity runs (S-R31-1, S-R31-3) are deferred past
+1.0 but use the same command, so their evidence matches. Each lane already
 runs on its own (`trace.py`, `claude_code.py`, `antigravity.py`); this module
 puts them behind one command so the operator, who holds the host sign-ins, has
 one thing to run:
@@ -37,9 +39,11 @@ PLUGIN = "agentic-backlog-kit"
 CLAUDE_MARKETPLACE = "aegolius-labs-backlog"
 CODEX_MARKETPLACE = "r06-local"
 HOSTS = ("claude-code", "codex", "antigravity")
+# Hosts that gate 8 requires for 1.0 (docs/compatibility.md, 2026-12-20).
+GATE_HOSTS = ("claude-code",)
 EXECUTABLES = {"claude-code": "claude", "codex": "codex", "antigravity": "agy"}
 HOST_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "antigravity": "Antigravity"}
-STORIES = {"claude-code": "S-R31-2", "codex": "S-R31-1", "antigravity": "S-R31-3"}
+STORIES = {"claude-code": "S-R31-4", "codex": "S-R31-1", "antigravity": "S-R31-3"}
 INSTALL_HINTS = {
     "claude-code": "Install Claude Code and sign in: https://docs.claude.com/en/docs/claude-code/setup",
     "codex": "Install the Codex CLI and run `codex login`: https://developers.openai.com/codex/cli",
@@ -237,7 +241,7 @@ def run_release(
 
     summary: dict[str, Any] = {
         "schema_version": 1,
-        "gate": "production readiness gate 8: installed-plugin corpus in every host against one release",
+        "gate": "production readiness gate 8: installed-plugin corpus in Claude Code against the release 1.0 is cut from",
         "release": tag,
         "commit": commit[:12],
         "run_date": today,
@@ -268,14 +272,16 @@ def run_release(
         if outcome.get("next_step"):
             entry["next_step"] = outcome["next_step"]
         summary["hosts"][host] = entry
-    summary["gate_met"] = set(hosts) == set(HOSTS) and all(
-        entry.get("status") == "pass" for entry in summary["hosts"].values()
+    summary["gate_hosts"] = list(GATE_HOSTS)
+    summary["gate_met"] = all(
+        summary["hosts"].get(host, {}).get("status") == "pass" for host in GATE_HOSTS
     )
     (output / "release-summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary
 
 
 __all__ = [
+    "GATE_HOSTS",
     "HOSTS",
     "evidence",
     "extract_release",

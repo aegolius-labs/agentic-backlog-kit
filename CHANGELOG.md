@@ -9,9 +9,10 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 ### Added
 
 - `installed_plugin_eval.py release --tag vX.Y.Z` runs the installed-plugin
-  corpus in Claude Code, Codex and Antigravity against one extracted tag and
-  writes one evidence file per host plus `release-summary.json` (gate 8,
-  S-R31-1 and S-R31-3). The owner's procedure is `docs/release-evals.md`.
+  corpus in Claude Code, Codex and Antigravity (or one of them with `--host`)
+  against one extracted tag and writes one evidence file per host plus
+  `release-summary.json`. Its `gate_met` follows gate 8: Claude Code passes
+  (S-R31-4). The owner's procedure is `docs/release-evals.md`.
 - Opt-in usage evidence under the organization's usage evidence contract (R37).
   `usage enable` creates `.aegolius-usage/` and adds it to `.gitignore`; after
   that each command appends one event with its name, outcome and a fixed error

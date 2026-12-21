@@ -1,8 +1,10 @@
 # Outside pilot guide
 
-This page is for a team outside Aegolius Labs that has agreed to pilot the
-kit. It is R34, and production readiness gate 12: the kit is not called 1.0
-until a team other than ours has relied on it.
+This page is for anyone piloting the kit. For 1.0 the pilot is the owner's
+own, run on a fresh test repository from an outside user's point of view
+(R34, gate 12 in the [1.0 criteria](compatibility.md#10-criteria)). A team
+outside Aegolius Labs is still welcome to pilot it under this guide; that is a
+goal after 1.0.
 
 ## What a pilot is
 
@@ -14,12 +16,14 @@ never closes one because it stopped being listed.
 
 ## Who fits
 
-- A noncommercial team of two or more that already plans work in GitHub Issues, or wants to (see Licensing below).
+- A noncommercial user or team that already plans work in GitHub Issues, or wants to (see Licensing below). The owner's 1.0 pilot is one person; a team outside Aegolius Labs is the stronger test.
 - A repository owned by an organization or a personal account, with its
   GitHub Project owned by the same account.
 - One repository. Cross-repository backlogs are out of scope for now.
-- Someone who will use Claude Code, Codex or Antigravity as the agent host.
-  The engine also runs on its own from the command line.
+- Someone who will use Claude Code as the agent host. Claude Code is the host
+  1.0 is verified on; Codex and Antigravity are supported but not yet
+  re-verified (see the [1.0 criteria](compatibility.md#10-criteria)). The engine
+  also runs on its own from the command line.
 - github.com, not GitHub Enterprise Server.
 
 ## Licensing
@@ -45,11 +49,15 @@ this guide.
 ## What we ask of you
 
 - **A friction log.** Every time you were confused, blocked, surprised, or had
-  to work around the kit, one line with the date and what happened. Rough notes
-  are better than polished ones.
-- **Issues for defects** in
-  [aegolius-labs/agentic-backlog-kit](https://github.com/aegolius-labs/agentic-backlog-kit/issues),
-  with the kit release or commit you installed and the command you ran.
+  to work around the kit, one Pilot feedback issue saying what happened. Rough
+  notes are better than polished ones.
+- **Issues** in
+  [aegolius-labs/agentic-backlog-kit](https://github.com/aegolius-labs/agentic-backlog-kit/issues/new/choose),
+  through its two forms: **Bug report** when the kit did something wrong, and
+  **Pilot feedback** for each friction-log entry and for the retrospective.
+  Pilot feedback carries the `pilot` label, so the whole log can be read back
+  from one filter. Write each issue for a maintainer who has not seen your
+  screen: the kit version, what you asked, what happened.
 - **Plans and receipts on request.** If something went wrong, the plan JSON and
   the apply receipt under `.agentic-backlog/receipts/` let us reproduce it. They
   contain your issue titles and numbers; redact anything private before sharing.
@@ -59,7 +67,7 @@ this guide.
 
 ## What counts as success
 
-The pilot proves gate 12 when your team has:
+A pilot succeeds when you have:
 
 1. reached a converged sync (a fresh `sync-plan` reports zero actions) on your
    own repository without a maintainer running commands for you;

@@ -99,7 +99,7 @@ class RunReleaseTests(unittest.TestCase):
             written = json.loads((output / "release-summary.json").read_text(encoding="utf-8"))
             self.assertEqual(written, summary)
 
-    def test_a_missing_host_is_not_run_and_the_gate_is_not_met(self) -> None:
+    def test_a_missing_deferred_host_does_not_block_the_gate(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = _repository(Path(tmp))
             summary = run_release(
@@ -108,11 +108,20 @@ class RunReleaseTests(unittest.TestCase):
                 which=lambda name: None if name.startswith("agy") else _found(name),
                 run=_version, today="2026-12-14",
             )
-            self.assertFalse(summary["gate_met"])
+            self.assertTrue(summary["gate_met"])
+            self.assertEqual(summary["gate_hosts"], ["claude-code"])
             self.assertEqual(summary["hosts"]["antigravity"]["status"], "not_run")
-            self.assertEqual(summary["hosts"]["codex"]["status"], "pass")
 
-    def test_a_subset_never_meets_the_gate(self) -> None:
+    def test_claude_code_alone_meets_the_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _repository(Path(tmp))
+            summary = run_release(
+                repo, "v9.9.9", Path(tmp) / "run", hosts=["claude-code"],
+                lanes={"claude-code": _passing}, which=_found, run=_version, today="2026-12-14",
+            )
+            self.assertTrue(summary["gate_met"])
+
+    def test_a_run_without_claude_code_never_meets_the_gate(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = _repository(Path(tmp))
             summary = run_release(
@@ -120,6 +129,17 @@ class RunReleaseTests(unittest.TestCase):
                 lanes={"codex": _passing}, which=_found, run=_version, today="2026-12-14",
             )
             self.assertEqual(summary["hosts"]["codex"]["status"], "pass")
+            self.assertFalse(summary["gate_met"])
+
+    def test_claude_code_missing_fails_the_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _repository(Path(tmp))
+            summary = run_release(
+                repo, "v9.9.9", Path(tmp) / "run",
+                lanes={host: _passing for host in HOSTS},
+                which=lambda name: None if name.startswith("claude") else _found(name),
+                run=_version, today="2026-12-14",
+            )
             self.assertFalse(summary["gate_met"])
 
     def test_a_lane_error_is_recorded_and_other_hosts_still_run(self) -> None:
@@ -136,7 +156,7 @@ class RunReleaseTests(unittest.TestCase):
             self.assertEqual(summary["hosts"]["codex"]["status"], "error")
             self.assertIn("plugin not installed", summary["hosts"]["codex"]["error"])
             self.assertEqual(summary["hosts"]["antigravity"]["status"], "pass")
-            self.assertFalse(summary["gate_met"])
+            self.assertTrue(summary["gate_met"])
 
     def test_a_failing_case_fails_the_host(self) -> None:
         def one_fail(release: Path, output: Path, tag: str) -> dict:
@@ -146,7 +166,7 @@ class RunReleaseTests(unittest.TestCase):
             repo = _repository(Path(tmp))
             summary = run_release(
                 repo, "v9.9.9", Path(tmp) / "run",
-                lanes={"claude-code": _passing, "codex": _passing, "antigravity": one_fail},
+                lanes={"claude-code": one_fail, "codex": _passing, "antigravity": one_fail},
                 which=_found, run=_version, today="2026-12-14",
             )
             self.assertEqual(summary["hosts"]["antigravity"]["status"], "fail")

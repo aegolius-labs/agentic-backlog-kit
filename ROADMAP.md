@@ -155,6 +155,23 @@ decided: a Task may sit directly under a Feature. Order of work:
 5. 1.0, once every gate in the [1.0 criteria](docs/compatibility.md#10-criteria)
    is met.
 
+**2026-12-20.** The release is `v0.24.0`. The owner deprioritized Codex and
+made Claude Code the first real target, so 1.0 gate 8 now needs only a Claude
+Code installed-plugin run on the release 1.0 is cut from (**S-R31-4**). The
+Claude Code run on record, S-R31-2, was on `v0.18.0`, so it does not meet the
+gate on its own. The Codex and Antigravity runs (S-R31-1, S-R31-3) are
+deferred to after 1.0; both hosts stay supported. For R34 the owner will pilot
+the kit on a test project of their own and file feedback as GitHub issues from
+an outside user's point of view, through the new issue forms. The owner then
+decided that this pilot meets gate 12, reworded as "piloted as an outside user
+would"; an outside team's pilot moves to after 1.0. Order of work:
+
+1. R34, the owner's pilot, filed through the issue forms.
+2. Fix what the pilot finds.
+3. S-R31-4, the Claude Code run on the 1.0 candidate.
+4. 1.0, once every gate in the [1.0 criteria](docs/compatibility.md#10-criteria)
+   is met.
+
 Earlier ordering, kept for history: **R28** and **R29** (scale and GitHub
 lag), then installation and evaluation (**R30**-**R32**), then **R10**, then
 the stability policy and an outside pilot (**R33**, **R34**). Outstanding
@@ -190,8 +207,8 @@ What shipped is recorded after the fact.
 | Adoption | R11 | `v0.5.0` | **Shipped** 2026-09-19 |
 | Reconciliation and reach | R10, R13, GH-63, R25 | see [CHANGELOG](CHANGELOG.md) | **Shipped**; R10 closed 2026-10-29 after its post-merge sync |
 | Planning and handoff | R26, R27 | pending | Both complete; see the generated [schedule projection](docs/roadmap-gantt.md) |
-| Production readiness | R28-R35 | pending | All shipped except S-R31-1 (Codex run, blocked on credits), S-R31-3 (Antigravity run, added 2026-12-11) and R34 (outside pilot); see the 2026-12-11 checkpoint |
-| Unscheduled | R12, R24, R38 | - | R24 and R38 scheduled 2026-12-11; R12 deferred; R37 done 2026-11-08 |
+| Production readiness | R28-R35 | pending | All shipped except S-R31-4 (Claude Code run on the 1.0 candidate) and R34 (pilot); S-R31-1 (Codex) and S-R31-3 (Antigravity) deferred past 1.0; see the 2026-12-20 checkpoint |
+| Unscheduled | R12, R24, R38, R39 | - | R24 and R38 done 2026-12-11; R12 deferred; R37 done 2026-11-08; R39 added 2026-12-20 |
 | Continuous | R21 | - | Converged; reporting open |
 | Operations | R14, R19, R20 | - | Excluded from product basis |
 
@@ -605,6 +622,15 @@ next, who did not watch the last session work. See
 - **Context:** In the composed system the framework's scoring engine orders the leaves of the Intention and Reality diff. Today `dag-tool export-abk` writes each task's impact and effort into the manifest, copies impact into business value, and this kit computes its own Priority from them. That is a second ranking of work the framework already ordered.
 - **High-level approach:** Extend the Seam A work contract additively so an exported item can carry the framework's computed order or score, and have the engine project that value as Priority for those items instead of recomputing it. Items without a `guid` keep the kit's own scoring. Standalone behavior does not change.
 - **Done when:** For a manifest exported by the framework, the Priority shown on GitHub matches the framework's order; the shared fixture pins it on both sides; and a standalone manifest scores exactly as before.
+
+#### R39 - Give every plan a unique human-readable name
+
+- **Status:** Inbox, added 2026-12-20 at the owner's request. Not a 1.0 gate.
+- **Importance:** Medium
+- **Complexity:** Low
+- **Context:** A plan is known only by its 64-character `digest`. Confirming a write means matching hex strings, and talking about "the plan from this morning" has no handle. The owner asked that agents give each plan a unique, human-readable display name.
+- **High-level approach:** The agent proposes a short name from the plan's content when it builds the plan, for example `sync-r39-and-4-body-updates`. The engine stores it in the plan, refuses a name already used by a plan or receipt in the same repository, and copies it into the receipt. The name is display only: `--confirm` still takes the digest, and the name is outside what the digest covers, so renaming a plan never changes what it authorizes.
+- **Done when:** every plan the kit writes carries a display name; no two plans in one repository's plan and receipt history share one; receipts record the name next to the digest; and confirmation still binds only to the digest.
 
 #### R12 - Support multi-repository portfolio planning
 

@@ -95,11 +95,12 @@ as activated when the agent reads its `SKILL.md`. Follow-up turns resume the
 exact conversation with `--conversation`. Results land in
 `antigravity-results.json`.
 
-## Every host against one release (gate 8)
+## One release, one command (gate 8)
 
 `python scripts/installed_plugin_eval.py release --tag vX.Y.Z --output <new-dir>`
-runs the Claude Code, Codex and Antigravity lanes above against the exact
-tag and writes one evidence file per host plus `release-summary.json`. The
+runs the Claude Code, Codex and Antigravity lanes above (or one, with
+`--host`) against the exact tag and writes one evidence file per host plus
+`release-summary.json`. Gate 8 needs Claude Code (S-R31-4). The
 operator procedure, including each host's sign-in, is
 [docs/release-evals.md](../../docs/release-evals.md).
 
