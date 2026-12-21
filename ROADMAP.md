@@ -623,14 +623,14 @@ next, who did not watch the last session work. See
 - **High-level approach:** Extend the Seam A work contract additively so an exported item can carry the framework's computed order or score, and have the engine project that value as Priority for those items instead of recomputing it. Items without a `guid` keep the kit's own scoring. Standalone behavior does not change.
 - **Done when:** For a manifest exported by the framework, the Priority shown on GitHub matches the framework's order; the shared fixture pins it on both sides; and a standalone manifest scores exactly as before.
 
-#### R39 - Give every plan a unique human-readable name
+#### R39 - Give every plan and its receipt one unique human-readable name
 
-- **Status:** Inbox, added 2026-12-20 at the owner's request. Not a 1.0 gate.
+- **Status:** Inbox, added 2026-12-20 at the owner's request and widened to receipts the same day. Not a 1.0 gate.
 - **Importance:** Medium
 - **Complexity:** Low
-- **Context:** A plan is known only by its 64-character `digest`. Confirming a write means matching hex strings, and talking about "the plan from this morning" has no handle. The owner asked that agents give each plan a unique, human-readable display name.
-- **High-level approach:** The agent proposes a short name from the plan's content when it builds the plan, for example `sync-r39-and-4-body-updates`. The engine stores it in the plan, refuses a name already used by a plan or receipt in the same repository, and copies it into the receipt. The name is display only: `--confirm` still takes the digest, and the name is outside what the digest covers, so renaming a plan never changes what it authorizes.
-- **Done when:** every plan the kit writes carries a display name; no two plans in one repository's plan and receipt history share one; receipts record the name next to the digest; and confirmation still binds only to the digest.
+- **Context:** A plan is known only by its 64-character `digest`. Confirming a write means matching hex strings, and talking about "the plan from this morning" has no handle. Receipts have the same gap and a worse one: an apply without `--receipt` writes the default `sync-apply.json` and overwrites the previous receipt, losing its audit record. This happened on the kit's own self-sync on 2026-12-20.
+- **High-level approach:** The agent proposes a short name from the plan's content when it builds the plan, for example `sync-r39-and-4-body-updates`. The engine stores it in the plan, refuses a name already used by a plan or receipt in the same repository, and writes the receipt under the same name. An apply never replaces an existing receipt file. The name is display only: `--confirm` still takes the digest, and the name is outside what the digest covers, so renaming a plan never changes what it authorizes.
+- **Done when:** every plan the kit writes carries a display name; a plan and its receipt share that name, and no two plans in one repository's plan and receipt history share one; no apply overwrites an existing receipt, with or without `--receipt`; and confirmation still binds only to the digest.
 
 #### R12 - Support multi-repository portfolio planning
 

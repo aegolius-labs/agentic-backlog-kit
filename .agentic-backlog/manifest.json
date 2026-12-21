@@ -1884,13 +1884,13 @@
     },
     {
       "id": "R39",
-      "title": "R39 - Give every plan a unique human-readable name",
+      "title": "R39 - Give every plan and its receipt one unique human-readable name",
       "type": "Feature",
-      "description": "A plan is known only by its 64-character digest, so the owner confirms writes by matching hex strings (owner request, 2026-12-20). The agent that builds a plan should give it a short, unique, human-readable display name, shown wherever the plan is presented and recorded in its receipt. The digest stays the only thing that authorizes an apply.",
+      "description": "A plan is known only by its 64-character digest, so the owner confirms writes by matching hex strings, and an apply without --receipt overwrites the previous default receipt (owner requests, 2026-12-20). The agent that builds a plan gives it a short, unique, human-readable display name; the plan's receipt carries the same name, and no receipt is ever overwritten. The digest stays the only thing that authorizes an apply.",
       "acceptance_criteria": [
         "Every plan the kit writes carries a human-readable display name",
-        "No two plans in one repository's plan and receipt history share a name",
-        "The receipt records the name next to the digest",
+        "A plan and its receipt share that name, and no two plans in one repository's plan and receipt history share one",
+        "No apply overwrites an existing receipt, including when no receipt path is given",
         "Confirmation still binds to the digest, never to the name"
       ],
       "parent": "EPIC-UNSCHED",
