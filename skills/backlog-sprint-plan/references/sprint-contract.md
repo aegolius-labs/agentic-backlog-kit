@@ -27,7 +27,7 @@ Commands:
 ```text
 python <plugin-root>/scripts/backlog.py scaffold-snapshot --output .agentic-backlog/cache/scaffold.json
 python <plugin-root>/scripts/backlog.py iteration-plan --snapshot .agentic-backlog/cache/scaffold.json --target @next --as-of YYYY-MM-DD --output .agentic-backlog/cache/iteration-plan.json
-python <plugin-root>/scripts/backlog.py iteration-apply --plan .agentic-backlog/cache/iteration-plan.json --confirm DIGEST --receipt .agentic-backlog/receipts/iteration-apply.json
+python <plugin-root>/scripts/backlog.py iteration-apply --plan .agentic-backlog/cache/iteration-plan.json --confirm DIGEST
 python <plugin-root>/scripts/backlog.py sprint-plan --snapshot .agentic-backlog/cache/scaffold.json --sprint @next --as-of YYYY-MM-DD --capacity N
 ```
 

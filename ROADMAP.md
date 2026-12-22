@@ -208,7 +208,7 @@ What shipped is recorded after the fact.
 | Reconciliation and reach | R10, R13, GH-63, R25 | see [CHANGELOG](CHANGELOG.md) | **Shipped**; R10 closed 2026-10-29 after its post-merge sync |
 | Planning and handoff | R26, R27 | pending | Both complete; see the generated [schedule projection](docs/roadmap-gantt.md) |
 | Production readiness | R28-R35 | pending | All shipped except S-R31-4 (Claude Code run on the 1.0 candidate) and R34 (pilot); S-R31-1 (Codex) and S-R31-3 (Antigravity) deferred past 1.0; see the 2026-12-20 checkpoint |
-| Unscheduled | R12, R24, R38, R39 | - | R24 and R38 done 2026-12-11; R12 deferred; R37 done 2026-11-08; R39 added 2026-12-20 |
+| Unscheduled | R12, R24, R38, R39 | - | R24 and R38 done 2026-12-11; R12 deferred; R37 done 2026-11-08; R39 done 2026-12-22 |
 | Continuous | R21 | - | Converged; reporting open |
 | Operations | R14, R19, R20 | - | Excluded from product basis |
 
@@ -625,7 +625,7 @@ next, who did not watch the last session work. See
 
 #### R39 - Give every plan and its receipt one unique human-readable name
 
-- **Status:** Inbox, added 2026-12-20 at the owner's request and widened to receipts the same day. Not a 1.0 gate.
+- **Status:** Done on 2026-12-22. Added 2026-12-20 at the owner's request and widened to receipts the same day. Not a 1.0 gate. History means the plan files in the cache, the plan being replaced, and every receipt; the kit keeps no separate ledger of discarded plans, so planning stays free of extra writes.
 - **Importance:** Medium
 - **Complexity:** Low
 - **Context:** A plan is known only by its 64-character `digest`. Confirming a write means matching hex strings, and talking about "the plan from this morning" has no handle. Receipts have the same gap and a worse one: an apply without `--receipt` writes the default `sync-apply.json` and overwrites the previous receipt, losing its audit record. This happened on the kit's own self-sync on 2026-12-20.

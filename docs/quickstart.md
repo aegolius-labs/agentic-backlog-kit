@@ -65,7 +65,7 @@ creating one. It reads GitHub and writes nothing.
 abk init-plan --owner YOUR-ACCOUNT --repository YOUR-REPO --output .agentic-backlog/cache/bootstrap-plan.json
 ```
 
-The console prints a short summary: the plan file, its `digest`, the action
+The console prints a short summary: the plan file, its `name`, its `digest`, the action
 count, and the Project it selected, or `null` when it will create one. Open the
 plan file to read the actions themselves; a new Project shows as one
 `project.create` action. Several matching Projects stop the plan; pass
@@ -83,7 +83,7 @@ Value, Priority), its type labels, and its Backlog, Kanban, Current Sprint and
 Roadmap views. Review it and apply it the same way:
 
 ```bash
-abk scaffold-apply --plan .agentic-backlog/cache/scaffold-plan.json --confirm DIGEST --receipt .agentic-backlog/receipts/scaffold-apply.json
+abk scaffold-apply --plan .agentic-backlog/cache/scaffold-plan.json --confirm DIGEST
 ```
 
 GitHub cannot configure a view while creating it, so a new Project takes a
@@ -94,7 +94,7 @@ apply until the plan has no actions:
 ```bash
 abk scaffold-snapshot --output .agentic-backlog/cache/scaffold.json
 abk scaffold-plan --snapshot .agentic-backlog/cache/scaffold.json --output .agentic-backlog/cache/scaffold-plan.json
-abk scaffold-apply --plan .agentic-backlog/cache/scaffold-plan.json --confirm DIGEST --receipt .agentic-backlog/receipts/scaffold-apply-2.json
+abk scaffold-apply --plan .agentic-backlog/cache/scaffold-plan.json --confirm DIGEST
 ```
 
 On the first run the second plan holds one `project.view.update` for each of
@@ -215,6 +215,9 @@ and check these fields before you confirm anything:
   - `issue.remove_parent` and `issue.remove_dependency` remove a link the
     manifest no longer declares, and carry a `restore` record that puts it back;
   - `issue.close_parent` closes a parent whose children are all closed.
+- **`name`**, a readable label shared by the plan and its receipt. Choose your
+  own with `--name add-login-stories`; it must be new in this repository. It
+  approves nothing.
 - **`digest`**, a hash of the actions, the manifest, the GitHub state it read,
   and each action's preconditions. Confirming it approves exactly this plan
   and nothing else.
@@ -228,13 +231,14 @@ and check these fields before you confirm anything:
 ## 5. Apply, and verify convergence
 
 ```bash
-abk sync-apply --plan .agentic-backlog/cache/sync-plan.json --confirm DIGEST --receipt .agentic-backlog/receipts/sync-apply.json
+abk sync-apply --plan .agentic-backlog/cache/sync-plan.json --confirm DIGEST
 ```
 
 `sync-apply` reads GitHub again and rebuilds the plan before its first write.
 If anything changed since you reviewed it, the digest no longer matches and it
 stops without writing; plan again and review the new one. It records every
-completed action in the receipt as it goes. Then it reads GitHub once more and
+completed action in a receipt as it goes, saved as
+`.agentic-backlog/receipts/PLAN-NAME.json`. No receipt is ever overwritten. Then it reads GitHub once more and
 re-plans:
 
 - `"verification": {"status": "converged"}` means GitHub now matches the

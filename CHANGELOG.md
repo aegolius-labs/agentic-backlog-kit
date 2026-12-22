@@ -8,6 +8,12 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Added
 
+- Every plan has a unique, human-readable name, and its receipt shares it
+  (R39). `init-plan`, `import-plan`, `sync-plan`, `scaffold-plan` and
+  `iteration-plan` take `--name`; without it the engine names the plan from the
+  date and its content. A name another plan or receipt already uses is refused.
+  The receipt records it as `plan_name`. Confirmation still takes only the
+  digest.
 - `installed_plugin_eval.py release --tag vX.Y.Z` runs the installed-plugin
   corpus in Claude Code, Codex and Antigravity (or one of them with `--host`)
   against one extracted tag and writes one evidence file per host plus
@@ -35,6 +41,13 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- An apply no longer overwrites an earlier receipt (R39). The default path was
+  one fixed file per command, so each sync destroyed the record of the last
+  one. A receipt now defaults to `.agentic-backlog/receipts/PLAN-NAME.json`,
+  and an explicit `--receipt` path that already exists is refused before
+  anything is written to GitHub. A script that reuses one `--receipt` path must
+  drop the flag or pass a new path.
+- A refused apply no longer reports the status of an unrelated earlier receipt.
 - Items on a personal account, or on any owner without that issue type, get
   their `type:*` label. GitHub accepts a typed issue there with 2xx and drops
   the type instead of answering 422, so the label fallback never ran and every

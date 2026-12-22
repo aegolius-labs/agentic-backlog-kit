@@ -1899,8 +1899,8 @@
       "effort": 2,
       "business_value": 3,
       "enabler_value": 1,
-      "status": "Inbox",
-      "maturity": "idea",
+      "status": "Done",
+      "maturity": "ready",
       "sprint": null
     }
   ]

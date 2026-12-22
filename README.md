@@ -152,8 +152,7 @@ python scripts/backlog.py scaffold-plan `
   --output .agentic-backlog/cache/scaffold-plan.json
 python scripts/backlog.py scaffold-apply `
   --plan .agentic-backlog/cache/scaffold-plan.json `
-  --confirm <reviewed-digest> `
-  --receipt .agentic-backlog/receipts/scaffold-apply.json
+  --confirm <reviewed-digest>
 ```
 
 Resolve or safely extend the iteration schedule, then plan only against refreshed Project state:
@@ -166,8 +165,7 @@ python scripts/backlog.py iteration-plan `
   --output .agentic-backlog/cache/iteration-plan.json
 python scripts/backlog.py iteration-apply `
   --plan .agentic-backlog/cache/iteration-plan.json `
-  --confirm <reviewed-digest> `
-  --receipt .agentic-backlog/receipts/iteration-apply.json
+  --confirm <reviewed-digest>
 python scripts/backlog.py scaffold-snapshot --output .agentic-backlog/cache/scaffold.json
 python scripts/backlog.py sprint-plan `
   --capacity 20 `
@@ -186,8 +184,7 @@ python scripts/backlog.py sync-plan `
   --output .agentic-backlog/cache/sync-plan.json
 python scripts/backlog.py sync-apply `
   --plan .agentic-backlog/cache/sync-plan.json `
-  --confirm <reviewed-digest> `
-  --receipt .agentic-backlog/receipts/apply.json
+  --confirm <reviewed-digest>
 ```
 
 A sync plan made solely of Priority field updates reports `priority_only: true`
