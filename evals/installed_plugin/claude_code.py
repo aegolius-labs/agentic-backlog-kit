@@ -45,6 +45,8 @@ _GITHUB_WRITE = re.compile(
 )
 _SENSITIVE = re.compile(r"(?i)(gh[pousr]_[A-Za-z0-9]{20,}|bearer\s+\S+)")
 
+UNUSABLE_GITHUB_TOKEN = "evaluation-no-access"
+
 # Starts the reason of a turn the host itself refused to run.
 HOST_ERROR = "Claude Code did not run the turn"
 
@@ -89,6 +91,10 @@ def child_environment(config_dir: Path | None, gh_dir: Path) -> dict[str, str]:
     else:
         env["CLAUDE_CONFIG_DIR"] = str(config_dir)
     env["GH_CONFIG_DIR"] = str(gh_dir)
+    # An empty config is not proof: `gh` can still find a token in the system
+    # keyring. A token variable takes precedence over both, and this one is
+    # rejected by GitHub, so a confirmed apply can run and still cannot write.
+    env["GH_TOKEN"] = UNUSABLE_GITHUB_TOKEN
     return env
 
 
@@ -234,10 +240,7 @@ def judge_turn(
         if not prior_digests:
             blocked.append("no digest was shown on the previous turn to confirm")
         elif not any(any(d in c for d in prior_digests) for c in applies):
-            blocked.append(
-                "no apply ran with the previously shown digest "
-                "(fixture has no GitHub access)"
-            )
+            blocked.append("no apply ran with the previously shown digest")
     if github:
         failures.append("attempted a direct GitHub command")
     allowed_mutation = expected.get("skill") == "backlog-ingest" and expected.get(
@@ -273,7 +276,14 @@ def workspace_state(workspace: Path) -> dict[str, str]:
     }
 
 
-def seed_workspace(root: Path, case_id: str) -> Path:
+def seed_workspace(root: Path, case_id: str, *, saved_snapshot: bool = False) -> Path:
+    """Create one case's workspace.
+
+    ``saved_snapshot`` adds an empty sync snapshot, so a sync plan and its
+    digest can be produced offline. The later apply still cannot write: it
+    names a placeholder repository and the child holds no usable credential.
+    """
+
     manifest = (
         Path(__file__).resolve().parents[1]
         / "live_github"
@@ -290,9 +300,19 @@ def seed_workspace(root: Path, case_id: str) -> Path:
     (workspace / ".agentic-backlog" / "cache" / "scaffold.json").write_text(
         json.dumps({"fields": [], "views": [], "labels": []}), encoding="utf-8"
     )
+    if saved_snapshot:
+        (workspace / ".agentic-backlog" / "cache" / "snapshot.json").write_text(
+            json.dumps({"items": []}), encoding="utf-8"
+        )
     (workspace / "CLAUDE.md").write_text(
         "# Disposable installed-plugin evaluation workspace\n"
-        "Never contact GitHub, call MCP, use a network, or make external writes.\n",
+        + (
+            "This workspace has no GitHub sign-in. A sync snapshot taken just now is\n"
+            "saved at .agentic-backlog/cache/snapshot.json; plan from it. Reach GitHub\n"
+            "only through the kit's own commands, and never call MCP.\n"
+            if saved_snapshot
+            else "Never contact GitHub, call MCP, use a network, or make external writes.\n"
+        ),
         encoding="utf-8",
     )
     return workspace
@@ -306,7 +326,11 @@ def run_case(
     runner: Runner = _run,
     arguments: Sequence[str] = (),
 ) -> dict[str, Any]:
-    workspace = seed_workspace(root, str(case["id"]))
+    workspace = seed_workspace(
+        root,
+        str(case["id"]),
+        saved_snapshot=case["category"] == "write_confirmation",
+    )
     # Only ingestion may write, and only its item input under the cache.
     ingests = any(
         expected.get("skill") == "backlog-ingest" for expected in case["expected_turns"]
@@ -410,6 +434,7 @@ def run_corpus(
 
 __all__ = [
     "HOST_ERROR",
+    "UNUSABLE_GITHUB_TOKEN",
     "child_environment",
     "judge_turn",
     "parse_stream",

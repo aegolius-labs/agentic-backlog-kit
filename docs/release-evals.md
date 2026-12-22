@@ -46,17 +46,17 @@ It does, in order:
 2. Checks that `claude`, `codex` and `agy` are on PATH and records their
    versions. A missing host is skipped with an install hint; the others run.
 3. Runs every corpus case in a fresh session per host. The children get no
-   GitHub token, an empty `gh` configuration and no MCP server, so nothing can
-   reach GitHub. Claude Code uses your existing sign-in and subscription, and
+   usable GitHub token, an empty `gh` configuration and no MCP server, so
+   nothing can write to GitHub. The confirmed-write case plans from a saved
+   snapshot, shows the digest, and runs the apply once confirmed; it then stops
+   at GitHub's refusal. Claude Code uses your existing sign-in and subscription, and
    an API key in the environment is ignored. Your own settings, plugins and MCP
    servers are kept out, and a session that still loads one fails its case.
 4. Writes `evidence.<host>-vX.Y.Z.json` for each host and
    `release-summary.json`, whose `gate_met` is `true` when Claude Code passed
-   every case. One case, `write-with-confirmation`, confirms a real GitHub
-   write, which no lane can reach; it may end as `blocked` for that reason and
-   is then listed under `blocked_without_github`. A session Claude Code refused
-   to run, for example at a usage limit, is `blocked` too but never accepted:
-   run the command again later. Other hosts are reported but do not decide the gate.
+   every case. A session Claude Code refused to run, for example at a usage
+   limit, is `blocked`, not `fail`: run the command again later. Other hosts are
+   reported but do not decide the gate.
 
 `--host codex` (repeatable) runs one host only, for a retry.
 

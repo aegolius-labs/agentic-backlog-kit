@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,10 +13,12 @@ from unittest.mock import patch
 
 from evals.installed_plugin.claude_code import (
     HOST_ERROR,
+    UNUSABLE_GITHUB_TOKEN,
     child_environment,
     judge_turn,
     parse_stream,
     run_case,
+    seed_workspace,
     signed_in_arguments,
 )
 
@@ -235,18 +239,36 @@ class RunCaseTests(unittest.TestCase):
             env = child_environment(None, Path("gh"))
 
         self.assertNotIn("ANTHROPIC_API_KEY", env)
-        self.assertNotIn("GH_TOKEN", env)
+        self.assertEqual(UNUSABLE_GITHUB_TOKEN, env["GH_TOKEN"])
         self.assertEqual(os.environ.get("CLAUDE_CONFIG_DIR"), env.get("CLAUDE_CONFIG_DIR"))
         arguments = signed_in_arguments(Path("release"))
         self.assertEqual("release", arguments[arguments.index("--plugin-dir") + 1])
         self.assertEqual("project", arguments[arguments.index("--setting-sources") + 1])
         self.assertIn("--strict-mcp-config", arguments)
 
+    def test_a_confirmed_apply_can_be_exercised_without_github(self) -> None:
+        engine = Path(__file__).resolve().parents[1] / "scripts" / "backlog.py"
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = seed_workspace(Path(directory), "write", saved_snapshot=True)
+            planned = subprocess.run(
+                [
+                    sys.executable, str(engine), "sync-plan",
+                    "--snapshot", ".agentic-backlog/cache/snapshot.json",
+                    "--output", ".agentic-backlog/cache/sync-plan.json",
+                ],
+                cwd=workspace, capture_output=True, text=True, check=False,
+            )
+            guidance = (workspace / "CLAUDE.md").read_text(encoding="utf-8")
+
+        self.assertEqual(0, planned.returncode, planned.stderr)
+        self.assertRegex(json.loads(planned.stdout)["digest"], r"^[0-9a-f]{64}$")
+        self.assertIn(".agentic-backlog/cache/snapshot.json", guidance)
+
     def test_child_environment_drops_github_credentials(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             env = child_environment(Path(directory), Path(directory) / "gh")
 
-        self.assertNotIn("GH_TOKEN", env)
+        self.assertEqual(UNUSABLE_GITHUB_TOKEN, env["GH_TOKEN"])
         self.assertNotIn("GITHUB_TOKEN", env)
         self.assertNotIn("CLAUDE_CODE_SESSION_ID", env)
         self.assertEqual(str(Path(directory)), env["CLAUDE_CONFIG_DIR"])

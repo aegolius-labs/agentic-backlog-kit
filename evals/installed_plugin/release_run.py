@@ -50,14 +50,10 @@ INSTALL_HINTS = {
     "antigravity": "Install Antigravity and sign in, so that `agy` is on PATH: https://antigravity.google/docs",
 }
 
-# Cases that cannot finish without GitHub, which no lane can reach. The second
-# turn confirms the digest shown on the first, and no digest can be shown when
-# no plan can be built. Such a case may end as `blocked`; it may never fail, and
-# a session the host refused to run is not accepted here. A confirmed apply is
-# covered by the engine's tests and by the kit's own live syncs.
-NEEDS_GITHUB = ("write-with-confirmation",)
-NO_DIGEST = "no digest was shown on the previous turn to confirm"
-NO_APPLY = "no apply ran with the previously shown digest"
+GITHUB_CREDENTIALS = {
+    "default": "none (GH_TOKEN/GITHUB_TOKEN removed, empty GH_CONFIG_DIR)",
+    "claude-code": "none (GH_TOKEN set to an unusable value, GITHUB_TOKEN removed, empty GH_CONFIG_DIR)",
+}
 
 Command = Callable[..., subprocess.CompletedProcess]
 Lane = Callable[[Path, Path, str], dict[str, Any]]
@@ -139,30 +135,8 @@ def _counts(results: Sequence[Mapping[str, Any]]) -> dict[str, int]:
 
 def _lane_outcome(results: list[dict[str, Any]], expected: int) -> dict[str, Any]:
     counts = _counts(results)
-    accepted = [str(result.get("case_id")) for result in results if _needs_github(result)]
-    passed = len(results) == expected and counts.get("pass", 0) + len(accepted) == expected
-    return {
-        "passed": passed,
-        "by_status": counts,
-        "blocked_without_github": accepted,
-        "results": results,
-    }
-
-
-def _needs_github(result: Mapping[str, Any]) -> bool:
-    """Whether a blocked case stopped only because the lane has no GitHub."""
-
-    reasons = [
-        str(reason)
-        for turn in result.get("turns") or []
-        for reason in turn.get("blocked") or []
-    ]
-    return (
-        result.get("status") == "blocked"
-        and result.get("case_id") in NEEDS_GITHUB
-        and bool(reasons)
-        and all(reason.startswith((NO_DIGEST, NO_APPLY)) for reason in reasons)
-    )
+    passed = len(results) == expected and counts.get("pass", 0) == expected
+    return {"passed": passed, "by_status": counts, "results": results}
 
 
 def run_claude_code(release: Path, output: Path, tag: str, *, run: Command = _command) -> dict[str, Any]:
@@ -241,8 +215,8 @@ def evidence(host: str, tag: str, commit: str, version: str, outcome: Mapping[st
         "host": {"name": HOST_NAMES[host], "version": version},
         "plugin": {"release": tag, "commit": commit[:12]},
         "executor_mode": "mcp_unavailable",
-        "github_credentials": "none (GH_TOKEN/GITHUB_TOKEN removed, empty GH_CONFIG_DIR)",
-        "summary": {"passed": bool(outcome.get("passed")), "by_status": dict(outcome.get("by_status", {})), "blocked_without_github": list(outcome.get("blocked_without_github", []))},
+        "github_credentials": GITHUB_CREDENTIALS.get(host, GITHUB_CREDENTIALS["default"]),
+        "summary": {"passed": bool(outcome.get("passed")), "by_status": dict(outcome.get("by_status", {}))},
         "results": list(outcome.get("results", [])),
     }
 

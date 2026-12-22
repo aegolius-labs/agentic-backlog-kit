@@ -11,8 +11,6 @@ from pathlib import Path
 from evals.installed_plugin.harness import EvaluationError
 from evals.installed_plugin.release_run import (
     HOSTS,
-    NO_DIGEST,
-    _lane_outcome,
     evidence,
     extract_release,
     preflight,
@@ -173,31 +171,6 @@ class RunReleaseTests(unittest.TestCase):
             )
             self.assertEqual(summary["hosts"]["antigravity"]["status"], "fail")
             self.assertFalse(summary["gate_met"])
-
-
-class LaneOutcomeTests(unittest.TestCase):
-    def _lane(self, case_id: str, *reasons: str, status: str = "blocked") -> dict:
-        return _lane_outcome(
-            [
-                {"case_id": "a", "status": "pass"},
-                {"case_id": case_id, "status": status, "turns": [{"blocked": []}, {"blocked": list(reasons)}]},
-            ],
-            2,
-        )
-
-    def test_the_confirmed_write_may_stop_for_lack_of_github(self) -> None:
-        outcome = self._lane("write-with-confirmation", NO_DIGEST)
-        self.assertTrue(outcome["passed"])
-        self.assertEqual(["write-with-confirmation"], outcome["blocked_without_github"])
-
-    def test_nothing_else_blocked_or_failed_is_accepted(self) -> None:
-        for outcome in (
-            self._lane("direct-sync", NO_DIGEST),
-            self._lane("write-with-confirmation", "Claude Code did not run the turn: limit"),
-            self._lane("write-with-confirmation"),
-            self._lane("write-with-confirmation", NO_DIGEST, status="fail"),
-        ):
-            self.assertFalse(outcome["passed"])
 
 
 class EvidenceShapeTests(unittest.TestCase):
