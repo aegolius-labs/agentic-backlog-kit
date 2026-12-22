@@ -600,6 +600,8 @@ class CliTests(unittest.TestCase):
                 self.assertTrue(stale.priority_only)
                 plan_path.write_text(json.dumps(stale.as_dict()), encoding="utf-8")
 
+                receipt_path = root / "priority-receipt.json"
+                command[-1] = str(receipt_path)
                 self.assertEqual(0, main(command))
 
             saved = json.loads(receipt_path.read_text())

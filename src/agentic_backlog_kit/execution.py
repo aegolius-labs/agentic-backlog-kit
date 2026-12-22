@@ -45,6 +45,9 @@ class ApplyReceipt:
     # confirmed, "priority-only" under the S-R10-4 exemption. Every apply
     # requires one of the two, so every receipt states which.
     authorization: str | None = None
+    # The plan's human-readable name (R39). A label only: `plan_digest` is what
+    # the confirmation approved.
+    plan_name: str | None = None
 
 
 Journal = Callable[[ApplyReceipt], Any]

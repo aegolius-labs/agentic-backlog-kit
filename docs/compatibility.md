@@ -48,7 +48,7 @@ harnesses, and token budgets.
   therefore not a storage format: a minor release may refuse a plan written by
   an older version, and must do so by failing closed before any write, never by
   applying it differently.
-- Receipts are an audit record. A minor release may add receipt fields but
+- Receipts are an audit record, and no apply overwrites one. A minor release may add receipt fields but
   never removes or renames one, or changes what an existing field means.
 - The observed-state contract follows the same rule as receipts within one
   `contract_version`. A change that removes or redefines a field raises

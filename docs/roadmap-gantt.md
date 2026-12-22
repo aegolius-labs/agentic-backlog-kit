@@ -3,8 +3,8 @@
 **Generated. Do not edit by hand.** Regenerate with `abk gantt --offline --lanes 1 --days-per-effort 2`.
 
 - Projection start: `2026-09-18`
-- Projected finish: `2026-10-27`
-- Scheduled items: 7
+- Projected finish: `2026-10-23`
+- Scheduled items: 6
 - Duration basis: 2 day(s) per effort point
 - Parallel lanes: 1
 - Critical path: `R12`
@@ -29,8 +29,7 @@ gantt
     Run the installed-plugin evaluation in Antigravity on the... :S-R31-3, 2026-10-02, 6d
     Re-run the Claude Code evaluation on the 1.0 candidate :S-R31-4, 2026-10-08, 6d
     section Unscheduled - portfolio scale
-    R39 - Give every plan and its receipt one unique human-re... :R39, 2026-10-14, 4d
-    R12 - Support multi-repository portfolio planning :R12, 2026-10-18, 10d
+    R12 - Support multi-repository portfolio planning :R12, 2026-10-14, 10d
 ```
 
 ## Not scheduled
@@ -85,6 +84,7 @@ gantt
 | `R35` | type 'Feature' groups work its children carry |
 | `R37` | already complete: status 'Done' |
 | `R38` | already complete: status 'Done' |
+| `R39` | already complete: status 'Done' |
 | `S-R10-1` | already complete: status 'Done' |
 | `S-R10-2` | already complete: status 'Done' |
 | `S-R10-3` | already complete: status 'Done' |

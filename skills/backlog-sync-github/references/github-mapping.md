@@ -23,8 +23,8 @@ Commands:
 
 ```text
 python <plugin-root>/scripts/backlog.py snapshot --output .agentic-backlog/cache/remote.json
-python <plugin-root>/scripts/backlog.py sync-plan --snapshot .agentic-backlog/cache/remote.json --output .agentic-backlog/cache/sync-plan.json
-python <plugin-root>/scripts/backlog.py sync-apply --plan .agentic-backlog/cache/sync-plan.json --confirm DIGEST --receipt .agentic-backlog/receipts/apply.json
+python <plugin-root>/scripts/backlog.py sync-plan --snapshot .agentic-backlog/cache/remote.json --name NAME --output .agentic-backlog/cache/sync-plan.json
+python <plugin-root>/scripts/backlog.py sync-apply --plan .agentic-backlog/cache/sync-plan.json --confirm DIGEST
 ```
 
 Sprint values must be resolved exact titles from a fresh Project iteration snapshot. Alias resolution and lifecycle extension belong to `iteration-plan`/`iteration-apply`; item-field assignment rejects aliases, completed iterations, duplicate titles, and missing refreshed IDs. A successful lifecycle apply is not sufficient by itself: refresh verification must prove existing IDs/configuration were unchanged and the target now has a GitHub ID before synchronization continues.
@@ -34,6 +34,11 @@ that the rebuilt plan, including state fingerprints and action preconditions,
 has the confirmed digest before performing its first mutation. Its receipt is
 atomically rewritten after every completed action. After interruption, refresh
 and confirm a newly generated remaining plan instead of replaying the old one.
+
+A plan and its receipt share one name. `--name` takes lowercase words joined by
+hyphens, and is refused when another plan or receipt in the repository already
+uses it. Without it the engine names the plan from the date and its content. No
+apply overwrites a receipt: an explicit `--receipt` path must be new.
 
 The one exception to digest confirmation is a plan made solely of Priority field
 updates, which the plan reports as `priority_only: true`. `sync-apply` accepts it

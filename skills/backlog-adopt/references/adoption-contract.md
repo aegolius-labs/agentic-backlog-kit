@@ -41,7 +41,7 @@ The plan records which mode built it. `import-apply` re-reads the repository the
 
 ```text
 python <plugin-root>/scripts/backlog.py import-plan --infer-relationships --output .agentic-backlog/cache/import-plan.json
-python <plugin-root>/scripts/backlog.py import-apply --plan .agentic-backlog/cache/import-plan.json --confirm DIGEST --receipt .agentic-backlog/receipts/import-apply.json
+python <plugin-root>/scripts/backlog.py import-apply --plan .agentic-backlog/cache/import-plan.json --confirm DIGEST
 python <plugin-root>/scripts/backlog.py import-reconcile
 ```
 

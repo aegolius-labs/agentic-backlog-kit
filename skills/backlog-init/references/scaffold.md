@@ -30,9 +30,9 @@ python <plugin-root>/scripts/backlog.py init-plan --owner OWNER --repository REP
 python <plugin-root>/scripts/backlog.py init-apply --plan .agentic-backlog/cache/bootstrap-plan.json --confirm DIGEST --scaffold-plan .agentic-backlog/cache/scaffold-plan.json
 python <plugin-root>/scripts/backlog.py scaffold-snapshot --output .agentic-backlog/cache/scaffold.json
 python <plugin-root>/scripts/backlog.py scaffold-plan --snapshot .agentic-backlog/cache/scaffold.json --output .agentic-backlog/cache/scaffold-plan.json
-python <plugin-root>/scripts/backlog.py scaffold-apply --plan .agentic-backlog/cache/scaffold-plan.json --confirm DIGEST --receipt .agentic-backlog/receipts/scaffold-apply.json
+python <plugin-root>/scripts/backlog.py scaffold-apply --plan .agentic-backlog/cache/scaffold-plan.json --confirm DIGEST
 python <plugin-root>/scripts/backlog.py iteration-plan --snapshot .agentic-backlog/cache/scaffold.json --target @next --as-of YYYY-MM-DD --output .agentic-backlog/cache/iteration-plan.json
-python <plugin-root>/scripts/backlog.py iteration-apply --plan .agentic-backlog/cache/iteration-plan.json --confirm DIGEST --receipt .agentic-backlog/receipts/iteration-apply.json
+python <plugin-root>/scripts/backlog.py iteration-apply --plan .agentic-backlog/cache/iteration-plan.json --confirm DIGEST
 ```
 
 The plan digest binds the validated manifest, complete scaffold snapshot, and per-action preconditions. Apply obtains a new scaffold snapshot and aborts before mutation if rebuilding changes that digest. View creation and update resolve field names to the freshly observed node and REST database IDs and reject identity changes. The receipt records the completed prefix and any failed action; interruption is resumed only through a fresh reviewed plan. Post-apply verification must yield zero view actions.

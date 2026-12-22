@@ -62,6 +62,7 @@ from .iterations import (
     verify_iteration_apply,
 )
 from .mutations import add_item, file_sha256, save_manifest, update_item
+from .naming import ReceiptFile, name_plan, plan_name
 from .priority import explain_next, prioritize, select_next
 from .schedule import (
     DEFAULT_DAYS_PER_EFFORT,
@@ -92,6 +93,16 @@ from .sync import (
 
 
 DEFAULT_MANIFEST = ".agentic-backlog/manifest.json"
+NAME_HELP = (
+    "Unique human-readable name for this plan and its receipt, such as "
+    "'add-login-stories' (default: named from the date and the plan's content). "
+    "A label only: apply is still confirmed by digest"
+)
+RECEIPT_HELP = (
+    "Write the receipt to this new path (default: "
+    ".agentic-backlog/receipts/PLAN-NAME.json). An existing receipt is never "
+    "overwritten"
+)
 
 
 def _write_json(path: Path, data: dict[str, Any], *, force: bool = True) -> None:
@@ -167,6 +178,7 @@ def _parser() -> argparse.ArgumentParser:
         "--snapshot", help="plan from a saved discovery snapshot instead of GitHub"
     )
     init_plan.add_argument("--output", help="write the plan here and print a summary")
+    init_plan.add_argument("--name", help=NAME_HELP)
     init_plan.add_argument("--backend", choices=("auto", "gh", "api"), default="auto")
 
     init_apply = commands.add_parser(
@@ -176,9 +188,7 @@ def _parser() -> argparse.ArgumentParser:
     init_apply.add_argument("--plan", required=True)
     init_apply.add_argument("--confirm", required=True)
     init_apply.add_argument("--scaffold-plan")
-    init_apply.add_argument(
-        "--receipt", default=".agentic-backlog/receipts/init-apply.json"
-    )
+    init_apply.add_argument("--receipt", help=RECEIPT_HELP)
     init_apply.add_argument("--force", action="store_true")
     init_apply.add_argument("--backend", choices=("auto", "gh", "api"), default="auto")
 
@@ -338,6 +348,7 @@ def _parser() -> argparse.ArgumentParser:
         metavar="NUMBER",
         help="Adopt only these issue numbers; repeat per issue",
     )
+    import_plan.add_argument("--name", help=NAME_HELP)
     import_plan.add_argument(
         "--limit", type=int, help="Adopt at most this many issues"
     )
@@ -378,9 +389,7 @@ def _parser() -> argparse.ArgumentParser:
     import_apply.add_argument("--manifest", default=DEFAULT_MANIFEST)
     import_apply.add_argument("--plan", required=True)
     import_apply.add_argument("--confirm", required=True)
-    import_apply.add_argument(
-        "--receipt", default=".agentic-backlog/receipts/import-apply.json"
-    )
+    import_apply.add_argument("--receipt", help=RECEIPT_HELP)
     import_apply.add_argument(
         "--backend", choices=("auto", "gh", "api"), default="auto"
     )
@@ -389,6 +398,7 @@ def _parser() -> argparse.ArgumentParser:
     sync_plan.add_argument("--manifest", default=DEFAULT_MANIFEST)
     sync_plan.add_argument("--snapshot")
     sync_plan.add_argument("--output")
+    sync_plan.add_argument("--name", help=NAME_HELP)
     sync_plan.add_argument("--backend", choices=("auto", "gh", "api"), default="auto")
     sync_plan.add_argument("--preserve-body", action="store_true")
     sync_plan.add_argument(
@@ -430,9 +440,7 @@ def _parser() -> argparse.ArgumentParser:
             "solely of Priority field updates, which is pre-authorized"
         ),
     )
-    sync_apply.add_argument(
-        "--receipt", default=".agentic-backlog/receipts/sync-apply.json"
-    )
+    sync_apply.add_argument("--receipt", help=RECEIPT_HELP)
     sync_apply.add_argument("--backend", choices=("auto", "gh", "api"), default="auto")
     sync_apply.add_argument(
         "--verify-window",
@@ -459,6 +467,7 @@ def _parser() -> argparse.ArgumentParser:
     scaffold_plan.add_argument("--manifest", default=DEFAULT_MANIFEST)
     scaffold_plan.add_argument("--snapshot")
     scaffold_plan.add_argument("--output")
+    scaffold_plan.add_argument("--name", help=NAME_HELP)
     scaffold_plan.add_argument(
         "--backend", choices=("auto", "gh", "api"), default="auto"
     )
@@ -469,9 +478,7 @@ def _parser() -> argparse.ArgumentParser:
     scaffold_apply.add_argument("--manifest", default=DEFAULT_MANIFEST)
     scaffold_apply.add_argument("--plan", required=True)
     scaffold_apply.add_argument("--confirm", required=True)
-    scaffold_apply.add_argument(
-        "--receipt", default=".agentic-backlog/receipts/scaffold-apply.json"
-    )
+    scaffold_apply.add_argument("--receipt", help=RECEIPT_HELP)
     scaffold_apply.add_argument(
         "--backend", choices=("auto", "gh", "api"), default="auto"
     )
@@ -484,6 +491,7 @@ def _parser() -> argparse.ArgumentParser:
     iteration_plan.add_argument("--as-of")
     iteration_plan.add_argument("--snapshot")
     iteration_plan.add_argument("--output")
+    iteration_plan.add_argument("--name", help=NAME_HELP)
     iteration_plan.add_argument(
         "--backend", choices=("auto", "gh", "api"), default="auto"
     )
@@ -494,9 +502,7 @@ def _parser() -> argparse.ArgumentParser:
     iteration_apply.add_argument("--manifest", default=DEFAULT_MANIFEST)
     iteration_apply.add_argument("--plan", required=True)
     iteration_apply.add_argument("--confirm", required=True)
-    iteration_apply.add_argument(
-        "--receipt", default=".agentic-backlog/receipts/iteration-apply.json"
-    )
+    iteration_apply.add_argument("--receipt", help=RECEIPT_HELP)
     iteration_apply.add_argument(
         "--backend", choices=("auto", "gh", "api"), default="auto"
     )
@@ -624,6 +630,15 @@ def _operational_manifest(
     return composed, resolution.freshness, differences, behind
 
 
+def _receipt_file(
+    kind: str, raw_plan: dict[str, Any], args: argparse.Namespace
+) -> ReceiptFile:
+    """Settle where this apply is journaled before anything reaches GitHub."""
+
+    args._receipt_file = ReceiptFile(plan_name(kind, raw_plan), args.receipt)
+    return args._receipt_file
+
+
 def _parse_transitions(
     status_arguments: Sequence[str] | None,
     sprint_arguments: Sequence[str] | None,
@@ -705,14 +720,15 @@ def _main(args: argparse.Namespace) -> int:
                 {},
                 error,
             )
-        receipt_path = getattr(args, "receipt", None)
-        if receipt_path and Path(receipt_path).is_file():
+        # Only a receipt this command started describes this failure.
+        receipt_file = getattr(args, "_receipt_file", None)
+        if receipt_file is not None and receipt_file.started:
             try:
-                recorded = json.loads(Path(receipt_path).read_text(encoding="utf-8"))
+                recorded = json.loads(receipt_file.path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):  # pragma: no cover - unreadable
                 recorded = {}
             if isinstance(recorded, dict):
-                failure["receipt"] = receipt_path
+                failure["receipt"] = str(receipt_file.path)
                 for key in ("status", "applied_actions", "total_actions"):
                     if key in recorded:
                         failure[key] = recorded[key]
@@ -755,12 +771,15 @@ def _dispatch(args: argparse.Namespace) -> int:
             project_title=args.project_title,
             project_number=args.project_number,
         )
-        payload = plan.as_dict()
+        payload = name_plan(
+            "init", plan.as_dict(), name=args.name, output=args.output
+        )
         if args.output:
             _write_json(Path(args.output), payload)
             _print_json(
                 {
                     "plan": args.output,
+                    "name": payload["name"],
                     "digest": plan.digest,
                     "actions": len(plan.actions),
                     "project": plan.project,
@@ -778,6 +797,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             )
         raw_plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
         plan = bootstrap_plan_from_dict(raw_plan)
+        receipt_file = _receipt_file("init", raw_plan, args)
         transport = _transport(args.backend)
         discovery = GitHubProjectDiscoveryReader(
             transport,
@@ -801,7 +821,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             executor=BootstrapExecutor(service),
             confirmation=args.confirm,
             discovery_snapshot=discovery,
-            journal=lambda value: _write_json(Path(args.receipt), asdict(value)),
+            journal=receipt_file.write,
         )
         manifest = default_manifest(
             plan.owner, plan.repository, result.project["number"]
@@ -817,16 +837,20 @@ def _dispatch(args: argparse.Namespace) -> int:
             project_number=result.project["number"],
         ).read()
         next_plan = build_scaffold_plan(manifest, snapshot)
-        next_payload = next_plan.as_dict()
+        next_payload = name_plan(
+            "scaffold", next_plan.as_dict(), output=args.scaffold_plan
+        )
         if args.scaffold_plan:
             _write_json(Path(args.scaffold_plan), next_payload)
         _print_json(
             {
                 "manifest": str(manifest_path),
                 "project": result.project,
+                **receipt_file.identity(),
                 "plan_digest": plan.digest,
                 "applied_actions": result.applied_actions,
                 "scaffold_plan": args.scaffold_plan,
+                "scaffold_name": next_payload["name"],
                 "scaffold_digest": next_plan.digest,
                 "scaffold_actions": len(next_plan.actions),
             }
@@ -1077,12 +1101,15 @@ def _dispatch(args: argparse.Namespace) -> int:
                 allow_duplicate_titles=args.allow_duplicate_titles,
                 infer_relationships=args.infer_relationships,
             )
-            payload = plan.as_dict()
+            payload = name_plan(
+                "import", plan.as_dict(), name=args.name, output=args.output
+            )
             if args.output:
                 _write_json(Path(args.output), payload)
                 _print_json(
                     {
                         "plan": args.output,
+                        "name": payload["name"],
                         "digest": plan.digest,
                         "actions": len(plan.actions),
                         "unmanaged_issues": len(unmanaged),
@@ -1125,6 +1152,7 @@ def _dispatch(args: argparse.Namespace) -> int:
 
         raw_plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
         plan = import_plan_from_dict(raw_plan)
+        receipt_file = _receipt_file("import", raw_plan, args)
         fresh_manifest = load_manifest(args.manifest)
         # A plan that proposed relationships was digested over them, so the
         # drift check has to compare against the same observation.
@@ -1148,7 +1176,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             confirmation=args.confirm,
             manifest=fresh_manifest,
             unmanaged_issues=unmanaged,
-            journal=lambda value: _write_json(Path(args.receipt), asdict(value)),
+            journal=receipt_file.write,
         )
         merged = merge_imported_items(fresh_manifest, plan.items)
         save_manifest(
@@ -1159,6 +1187,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         _print_json(
             {
                 **asdict(applied),
+                **receipt_file.identity(),
                 "manifest": args.manifest,
                 "imported_items": [item["id"] for item in plan.items],
             }
@@ -1178,12 +1207,15 @@ def _dispatch(args: argparse.Namespace) -> int:
             ),
             overwrite_remote_edits=args.overwrite_remote_edit,
         )
-        payload = plan.as_dict()
+        payload = name_plan(
+            "sync", plan.as_dict(), name=args.name, output=args.output
+        )
         if args.output:
             _write_json(Path(args.output), payload)
             _print_json(
                 {
                     "plan": args.output,
+                    "name": payload["name"],
                     "digest": plan.digest,
                     "actions": len(plan.actions),
                     "priority_only": plan.priority_only,
@@ -1195,6 +1227,7 @@ def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "sync-apply":
         raw_plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
         plan = sync_plan_from_dict(raw_plan)
+        receipt_file = _receipt_file("sync", raw_plan, args)
         fresh_manifest = load_manifest(args.manifest)
         github = fresh_manifest["github"]
         transport = _transport(args.backend)
@@ -1222,14 +1255,15 @@ def _dispatch(args: argparse.Namespace) -> int:
             confirmation=args.confirm,
             manifest=fresh_manifest,
             remote_snapshot=snapshot,
-            journal=lambda value: _write_json(Path(args.receipt), asdict(value)),
+            journal=receipt_file.write,
         )
         verification = verify_sync_apply(
             plan, fresh_manifest, reader.read, window=args.verify_window
         )
-        receipt = replace(receipt, verification=verification.as_dict())
-        _write_json(Path(args.receipt), asdict(receipt))
-        _print_json(asdict(receipt))
+        receipt = receipt_file.write(
+            replace(receipt, verification=verification.as_dict())
+        )
+        _print_json({**asdict(receipt), "receipt": str(receipt_file.path)})
         return 0 if verification.converged else 1
     if args.command in {"scaffold-snapshot", "scaffold-plan"}:
         github = manifest["github"]
@@ -1250,11 +1284,14 @@ def _dispatch(args: argparse.Namespace) -> int:
                 _print_json(snapshot)
             return 0
         plan = build_scaffold_plan(manifest, snapshot)
-        payload = plan.as_dict()
+        payload = name_plan(
+            "scaffold", plan.as_dict(), name=args.name, output=args.output
+        )
         if args.output:
             _write_json(Path(args.output), payload)
             summary = {
                 "plan": args.output,
+                "name": payload["name"],
                 "digest": plan.digest,
                 "actions": len(plan.actions),
                 "converges_in_one_apply": plan.follow_up is None,
@@ -1279,12 +1316,15 @@ def _dispatch(args: argparse.Namespace) -> int:
         plan = build_iteration_plan(
             manifest, snapshot, target=args.target, as_of=args.as_of
         )
-        payload = plan.as_dict()
+        payload = name_plan(
+            "iteration", plan.as_dict(), name=args.name, output=args.output
+        )
         if args.output:
             _write_json(Path(args.output), payload)
             _print_json(
                 {
                     "plan": args.output,
+                    "name": payload["name"],
                     "digest": plan.digest,
                     "target": plan.target,
                     "resolved_title": plan.resolved_title,
@@ -1298,6 +1338,7 @@ def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "iteration-apply":
         raw_plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
         plan = iteration_plan_from_dict(raw_plan)
+        receipt_file = _receipt_file("iteration", raw_plan, args)
         fresh_manifest = load_manifest(args.manifest)
         github = fresh_manifest["github"]
         transport = _transport(args.backend)
@@ -1325,12 +1366,13 @@ def _dispatch(args: argparse.Namespace) -> int:
             confirmation=args.confirm,
             manifest=fresh_manifest,
             project_snapshot=snapshot,
-            journal=lambda value: _write_json(Path(args.receipt), asdict(value)),
+            journal=receipt_file.write,
         )
         verified = verify_iteration_apply(plan, fresh_manifest, reader.read())
         _print_json(
             {
                 **asdict(result),
+                **receipt_file.identity(),
                 "verified": True,
                 "resolved_title": verified.resolved_title,
                 "resolved_iteration_id": verified.resolved_iteration_id,
@@ -1341,6 +1383,7 @@ def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "scaffold-apply":
         raw_plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
         plan = scaffold_plan_from_dict(raw_plan)
+        receipt_file = _receipt_file("scaffold", raw_plan, args)
         fresh_manifest = load_manifest(args.manifest)
         github = fresh_manifest["github"]
         transport = _transport(args.backend)
@@ -1367,9 +1410,9 @@ def _dispatch(args: argparse.Namespace) -> int:
             confirmation=args.confirm,
             manifest=fresh_manifest,
             project_snapshot=snapshot,
-            journal=lambda value: _write_json(Path(args.receipt), asdict(value)),
+            journal=receipt_file.write,
         )
-        _print_json(asdict(receipt))
+        _print_json({**asdict(receipt), **receipt_file.identity()})
         return 0
     raise AssertionError(f"Unhandled command: {args.command}")
 
