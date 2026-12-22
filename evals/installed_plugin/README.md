@@ -66,7 +66,7 @@ test into an isolated config directory, then run every case or selected ones:
 An isolated config directory has no sign-in, so this route needs `claude` signed
 in there first. The `release` command below uses the existing sign-in instead.
 
-The child gets no GitHub token, an empty `gh` configuration and no MCP server.
+The child gets an unusable GitHub token, an empty `gh` configuration and no MCP server.
 `Write` is allowed only for ingestion cases, and follow-up turns resume the exact
 session. Results land in `claude-code-results.json`; the committed evidence for
 v0.18.0 is `evidence.claude-code-v0.18.0.json`, summarized in
