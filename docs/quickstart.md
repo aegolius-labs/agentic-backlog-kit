@@ -216,8 +216,9 @@ and check these fields before you confirm anything:
     manifest no longer declares, and carry a `restore` record that puts it back;
   - `issue.close_parent` closes a parent whose children are all closed.
 - **`name`**, a readable label shared by the plan and its receipt. Choose your
-  own with `--name add-login-stories`; it must be new in this repository. It
-  approves nothing.
+  own with `--name add-login-stories`; it must be new among the plans
+  and receipts in this checkout. A plan saved over an unapplied one may keep its
+  name. It approves nothing.
 - **`digest`**, a hash of the actions, the manifest, the GitHub state it read,
   and each action's preconditions. Confirming it approves exactly this plan
   and nothing else.
