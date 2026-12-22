@@ -32,7 +32,7 @@ GitHub-owned operational data such as issue numbers, node IDs, Project item IDs,
 5. Snapshot readers retrieve only kit-managed issues, marked by `<!-- agentic-backlog-kit:id=...;schema=1 -->` (with `;guid=...` appended when the item carries a canonical GUID), plus their Project fields, complete managed view configuration, active/completed iterations, and relationships.
 6. Reconciliation emits a canonical plan whose SHA-256 digest binds normalized manifest and remote-state fingerprints, planning options, action payloads, and action preconditions.
 7. Executors accept only the exact reviewed digest, refresh GitHub, rebuild the plan from the freshly validated local manifest, and abort before mutation on any drift.
-8. A plan and its receipt share one unique, human-readable name (R39). No digest covers the name, so it never affects what a confirmation approves, and an apply claims a new receipt file before its first mutation and never replaces an existing one.
+8. A plan and its receipt share one human-readable name, unique among the plans and receipts in the checkout (R39). No digest covers the name, so it never affects what a confirmation approves, and an apply claims a new receipt file before its first mutation and never replaces an existing one.
 8. Apply journals its completed prefix after every action and records the failed action and error on interruption. Resumption always refreshes, replans, and requires confirmation of the new remaining plan rather than replaying the old plan.
 9. Skills refresh and re-plan after apply; a successful reconciliation has zero remaining actions.
 

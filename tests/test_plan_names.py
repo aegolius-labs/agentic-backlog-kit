@@ -65,15 +65,29 @@ class NameTests(_InTemporaryDirectory):
         (RECEIPTS / "by-file.json").write_text("{}")
         (RECEIPTS / "sync-apply.json").write_text('{"plan_name": "in-receipt"}')
         (RECEIPTS / "broken.json").write_text("not json")
-        Path("elsewhere.json").write_text('{"name": "replaced", "digest": "d1"}')
 
         payload = {"digest": "d2", "actions": []}
-        for used in ("in-cache", "by-file", "in-receipt", "replaced"):
+        for used in ("in-cache", "by-file", "in-receipt"):
             with self.subTest(name=used), self.assertRaises(ManifestError):
                 name_plan("sync", payload, name=used, output="elsewhere.json")
         # The same plan, planned again, is still the same plan.
         same = name_plan("sync", {"digest": "d1", "actions": []}, name="in-cache")
         self.assertEqual("in-cache", same["name"])
+
+    def test_a_plan_can_be_revised_in_place_until_it_is_applied(self) -> None:
+        output = Path(".agentic-backlog/cache/sync-plan.json")
+        output.parent.mkdir(parents=True)
+        output.write_text('{"name": "mark-done", "digest": "d1"}')
+        revised = {"digest": "d2", "actions": []}
+
+        named = name_plan("sync", revised, name="mark-done", output=str(output.resolve()))
+        self.assertEqual("mark-done", named["name"])
+        with self.assertRaises(ManifestError):
+            name_plan("sync", revised, name="mark-done", output="another-plan.json")
+        RECEIPTS.mkdir(parents=True)
+        (RECEIPTS / "mark-done.json").write_text("{}")
+        with self.assertRaises(ManifestError):
+            name_plan("sync", revised, name="mark-done", output=str(output))
 
     def test_a_repeated_suggestion_gets_a_number(self) -> None:
         payload = {"digest": "d", "actions": []}

@@ -84,13 +84,14 @@ def _used_names(output: Path | None) -> Iterator[tuple[str, str | None]]:
 
     A plan yields its digest too, because planning again without any change
     gives the same plan, which may keep its name. A receipt yields no digest:
-    once a plan has been applied, its name is spent.
+    once a plan has been applied, its name is spent. The plan about to be
+    replaced at ``output`` is left out, so a plan can be revised in place.
     """
 
-    plans = set(CACHE_DIRECTORY.glob("*plan*.json"))
-    if output is not None:
-        plans.add(output)
-    for path in sorted(plans):
+    replaced = output.resolve() if output is not None else None
+    for path in sorted(CACHE_DIRECTORY.glob("*plan*.json")):
+        if path.resolve() == replaced:
+            continue
         data = _read(path)
         if isinstance(data.get("name"), str):
             yield data["name"], data.get("digest")
@@ -126,7 +127,7 @@ def name_plan(
     elif name in taken:
         raise ManifestError(
             f"Plan name {name!r} is already used by another plan or receipt in "
-            "this repository; choose a different --name"
+            "this checkout; choose a different --name"
         )
     return {"name": name, **payload}
 

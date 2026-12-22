@@ -41,6 +41,8 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- A plan that was never applied can be revised in place: planning again with the
+  same `--name` and `--output` is no longer refused (R39).
 - An apply no longer overwrites an earlier receipt (R39). The default path was
   one fixed file per command, so each sync destroyed the record of the last
   one. A receipt now defaults to `.agentic-backlog/receipts/PLAN-NAME.json`,
