@@ -73,7 +73,7 @@ Send back the output folder's `release-summary.json` and the
 `evidence.*.json` files. They hold prompt hashes, the skills used, the
 engine commands run and a short redacted copy of each answer; they hold no
 credential and no local path. Results are committed next to
-`evidence.claude-code-v0.18.0.json` and summarized in
+`evidence.claude-code-v0.25.0.json` and summarized in
 [validation.md](validation.md).
 
 Each host runs every corpus case in turn, so leave the run going; it uses
