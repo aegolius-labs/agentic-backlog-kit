@@ -144,6 +144,20 @@ def _parser() -> argparse.ArgumentParser:
         help="Plugin checkout to install (default: this repository)",
     )
     antigravity.add_argument("--case", dest="cases", action="append")
+
+    release = commands.add_parser(
+        "release",
+        help="Run the full corpus in each host against one release tag (gate 8: Claude Code)",
+    )
+    release.add_argument("--tag", required=True, help="Release tag under test, such as v0.24.0")
+    release.add_argument("--output", required=True, help="New directory for the run and its evidence")
+    release.add_argument(
+        "--host",
+        dest="hosts",
+        action="append",
+        choices=("claude-code", "codex", "antigravity"),
+        help="Run only this host; repeat for several (default: all three)",
+    )
     return parser
 
 
@@ -179,6 +193,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             return 0
 
+        if args.command == "release":
+            from evals.installed_plugin.release_run import HOSTS, run_release
+
+            summary = run_release(
+                REPOSITORY_ROOT,
+                args.tag,
+                Path(args.output),
+                hosts=args.hosts or list(HOSTS),
+            )
+            print(json.dumps(summary, indent=2))
+            return 0 if summary["gate_met"] else 1
         if args.command == "claude-code":
             from evals.installed_plugin.claude_code import (
                 child_environment,
