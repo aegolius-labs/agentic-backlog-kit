@@ -52,7 +52,8 @@ It does, in order:
    at GitHub's refusal. Claude Code uses your existing sign-in and subscription, and
    an API key in the environment is ignored. Your own settings, plugins and MCP
    servers are kept out, and a session that still loads one fails its case.
-4. Writes `evidence.<host>-vX.Y.Z.json` for each host and
+4. Writes `evidence.<host>-vX.Y.Z.json` for each host, with your run folder and
+   home directory replaced by `<run>` and `<home>`, and
    `release-summary.json`, whose `gate_met` is `true` when Claude Code passed
    every case. A session Claude Code refused to run, for example at a usage
    limit, is `blocked`, not `fail`: run the command again later. Other hosts are

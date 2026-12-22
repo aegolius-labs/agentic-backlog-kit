@@ -27,10 +27,11 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import re
 import shutil
 import subprocess
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePath, PureWindowsPath
 from typing import Any, Callable, Mapping, Sequence
 
 from .harness import EvaluationError, load_corpus
@@ -204,6 +205,41 @@ def run_codex(release: Path, output: Path, tag: str, *, executable: str | None =
     return outcome
 
 
+# Any account's home directory, including one written as a Windows short name.
+_ANY_HOME = re.compile(
+    r"""(?:[a-z]:|/[a-z](?=/))?[\\/]+(?:users|home)[\\/]+[^\\/\s"'`<>]+""", re.IGNORECASE
+)
+
+
+def _path_pattern(path: PurePath) -> re.Pattern[str]:
+    """Match a path however an answer may write it.
+
+    Agents mix slash directions, double backslashes inside quoted commands,
+    and write a Windows drive as ``/x`` in a POSIX shell.
+    """
+
+    parts = [re.escape(part) for part in path.parts[1:]]
+    drive = path.drive.rstrip(":")
+    root = rf"(?:{drive}:|/{drive})" if len(drive) == 1 else re.escape(path.drive)
+    # On Windows, and only there, paths ignore case.
+    flags = re.IGNORECASE if isinstance(path, PureWindowsPath) else 0
+    return re.compile(root + "".join(rf"[\\/]+{part}" for part in parts) + r"(?![\w-])", flags)
+
+
+def redact_local_paths(value: Any, output: PurePath, home: PurePath) -> Any:
+    """Replace the operator's local paths, because evidence is committed publicly."""
+
+    if isinstance(value, str):
+        value = _path_pattern(output).sub("<run>", value)
+        value = _path_pattern(home).sub("<home>", value)
+        return _ANY_HOME.sub("<home>", value)
+    if isinstance(value, Mapping):
+        return {key: redact_local_paths(item, output, home) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [redact_local_paths(item, output, home) for item in value]
+    return value
+
+
 def evidence(host: str, tag: str, commit: str, version: str, outcome: Mapping[str, Any], today: str) -> dict[str, Any]:
     """The committed evidence envelope, matching evidence.claude-code-v0.18.0.json."""
 
@@ -274,6 +310,7 @@ def run_release(
             summary["hosts"][host] = entry
             continue
         record = evidence(host, tag, commit, entry.get("version", "unknown"), outcome, today)
+        record = redact_local_paths(record, output, Path.home())
         path = output / f"evidence.{host}-{tag}.json"
         path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         entry.update(
@@ -298,5 +335,6 @@ __all__ = [
     "evidence",
     "extract_release",
     "preflight",
+    "redact_local_paths",
     "run_release",
 ]
