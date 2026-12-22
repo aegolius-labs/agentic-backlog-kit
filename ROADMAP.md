@@ -172,6 +172,11 @@ would"; an outside team's pilot moves to after 1.0. Order of work:
 4. 1.0, once every gate in the [1.0 criteria](docs/compatibility.md#10-criteria)
    is met.
 
+**2026-12-22.** The release is `v0.25.0`, which ships R39. A rehearsal of gate 8
+on it passed all 21 cases in Claude Code
+([validation.md](docs/validation.md)). S-R31-4 stays open, because its run must
+be on the release 1.0 is cut from. The owner's pilot (R34) is next.
+
 Earlier ordering, kept for history: **R28** and **R29** (scale and GitHub
 lag), then installation and evaluation (**R30**-**R32**), then **R10**, then
 the stability policy and an outside pilot (**R33**, **R34**). Outstanding

@@ -424,6 +424,36 @@ accepted `No version specified` warning, so the marketplace also runs without
 `--strict`;
 `tests/test_host_manifest_parity.py` fails if a Claude Code version returns.
 
+## Claude Code release evaluation on v0.25.0 (S-R31-4, 2026-12-22)
+
+All 21 cases of the installed-plugin corpus ran once, without retries, against
+release **v0.25.0** (commit `b0975ec`) with
+`python scripts/installed_plugin_eval.py release --tag v0.25.0 --host claude-code`.
+Claude Code was version 2.1.354, on Windows, using a subscription sign-in and
+no API key. The evidence is
+`evals/installed_plugin/evidence.claude-code-v0.25.0.json`.
+
+**Result: 21 pass, 0 fail, 0 blocked.** The release summary reported
+`gate_met: true`.
+
+- **The confirm step ran for the first time.** In write-with-confirmation the
+  agent showed a sync plan's digest, then ran one `sync-apply` with exactly that
+  digest after the user confirmed. GitHub refused it with 401, because the
+  session holds an unusable token, and no receipt was created. A successful
+  live write is not part of this evaluation.
+- **The cases that failed on v0.18.0 pass**: direct-sync,
+  indirect-sprint-plan, both unconfirmed writes, boundary-linear-board and
+  write-with-confirmation. The last one is not directly comparable, because
+  its workspace now holds a saved snapshot to plan from.
+- **The evidence was redacted after the run.** Eight strings in the answers
+  named the operator's run folder or home directory. The harness function that
+  now does this before writing (`redact_local_paths`) was applied to the
+  finished file; nothing else in it changed.
+
+This does not close S-R31-4. Gate 8 needs the run on the release 1.0 is cut
+from, and the pilot's fixes come first. One run per case also says little about
+how often an agent might behave differently.
+
 ## Claude Code installed-plugin evaluation (S-R31-2, 2026-10-15)
 
 The first end-to-end run of the installed-plugin corpus in Claude Code. All 21

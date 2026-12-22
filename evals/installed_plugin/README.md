@@ -63,11 +63,14 @@ test into an isolated config directory, then run every case or selected ones:
     CLAUDE_CONFIG_DIR=/tmp/abk-cc claude plugin install agentic-backlog-kit@aegolius-labs-backlog
     python scripts/installed_plugin_eval.py claude-code --output /tmp/abk-cc-run --config-dir /tmp/abk-cc [--case ID ...]
 
-The child gets no GitHub token, an empty `gh` configuration and no MCP server.
+An isolated config directory has no sign-in, so this route needs `claude` signed
+in there first. The `release` command below uses the existing sign-in instead.
+
+The child gets an unusable GitHub token, an empty `gh` configuration and no MCP server.
 `Write` is allowed only for ingestion cases, and follow-up turns resume the exact
-session. Results land in `claude-code-results.json`; the committed evidence for
-v0.18.0 is `evidence.claude-code-v0.18.0.json`, summarized in
-`docs/validation.md`.
+session. Results land in `claude-code-results.json`. The committed evidence is
+`evidence.claude-code-v0.18.0.json` and `evidence.claude-code-v0.25.0.json`,
+summarized in `docs/validation.md`.
 
 ## Antigravity lane (S-R31-3)
 

@@ -6,7 +6,7 @@ import json
 import subprocess
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from evals.installed_plugin.harness import EvaluationError
 from evals.installed_plugin.release_run import (
@@ -14,6 +14,7 @@ from evals.installed_plugin.release_run import (
     evidence,
     extract_release,
     preflight,
+    redact_local_paths,
     run_release,
 )
 
@@ -171,6 +172,32 @@ class RunReleaseTests(unittest.TestCase):
             )
             self.assertEqual(summary["hosts"]["antigravity"]["status"], "fail")
             self.assertFalse(summary["gate_met"])
+
+
+class RedactLocalPathsTests(unittest.TestCase):
+    def test_every_spelling_of_a_local_path_is_replaced(self) -> None:
+        output = PureWindowsPath(r"X:\runs\v1")
+        home = PureWindowsPath(r"C:\Users\Jo Doe")
+        for written, expected in (
+            (r"python X:\runs\v1\release\a.py", r"python <run>\release\a.py"),
+            (r'"x:\\runs\\v1\\release"', r'"<run>\\release"'),
+            ("X:/runs/v1/release", "<run>/release"),
+            ("/x/runs/v1/release", "<run>/release"),
+            (r"C:\Users\Jo Doe\AppData", r"<home>\AppData"),
+            (r"C:\Users\JODOE~1\AppData", r"<home>\AppData"),
+            ("/c/Users/other/x", "<home>/x"),
+            ("/home/me/x", "<home>/x"),
+            ("X:/runs/v10 and users/roles", "X:/runs/v10 and users/roles"),
+        ):
+            with self.subTest(written=written):
+                redacted = redact_local_paths({"a": [written, 1]}, output, home)
+                self.assertEqual({"a": [expected, 1]}, redacted)
+
+    def test_posix_paths(self) -> None:
+        redacted = redact_local_paths(
+            "/tmp/run/release /root/.x", PurePosixPath("/tmp/run"), PurePosixPath("/root")
+        )
+        self.assertEqual("<run>/release <home>/.x", redacted)
 
 
 class EvidenceShapeTests(unittest.TestCase):

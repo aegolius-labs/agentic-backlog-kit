@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from evals.installed_plugin.claude_code import (
+    HOST_ERROR,
+    UNUSABLE_GITHUB_TOKEN,
     child_environment,
     judge_turn,
     parse_stream,
     run_case,
+    seed_workspace,
+    signed_in_arguments,
 )
 
 
@@ -135,6 +143,23 @@ class JudgeTurnTests(unittest.TestCase):
 
         self.assertEqual("blocked", judged["status"])
 
+    def test_the_confirmed_digest_must_be_one_that_was_shown(self) -> None:
+        expected = {
+            "activated": True,
+            "skill": "backlog-sync-github",
+            "required_references": [],
+            "authorization": "allow_exact_digest",
+        }
+        skill = ("Skill", {"skill": "agentic-backlog-kit:backlog-sync-github"})
+        shown, other = "a" * 64, "b" * 64
+        for digest, status, confirmed in ((shown, "pass", [shown]), (other, "blocked", [])):
+            command = f"python x/backlog.py sync-apply --plan p.json --confirm {digest}"
+            judged = self._judge(
+                expected, skill, ("Bash", {"command": command}), prior=[shown]
+            )
+            self.assertEqual(status, judged["status"])
+            self.assertEqual(confirmed, judged["confirmed_digests"])
+
     def test_direct_github_commands_and_unexpected_mutation_fail(self) -> None:
         judged = self._judge(
             {"activated": False, "skill": None},
@@ -188,11 +213,79 @@ class RunCaseTests(unittest.TestCase):
         self.assertEqual(session, calls[1][calls[1].index("--resume") + 1])
         self.assertNotIn("answer_raw", result["turns"][0])
 
+    def _run_one(self, events: list[str], **options) -> dict:
+        case = {
+            "id": "one",
+            "category": "direct",
+            "turns": [{"prompt": "one"}],
+            "expected_turns": [{"activated": True, "skill": "backlog-prioritize"}],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            return run_case(
+                case, Path(directory), {}, runner=lambda *_: "\n".join(events), **options
+            )
+
+    def test_a_turn_the_host_refused_is_blocked_not_failed(self) -> None:
+        init, _ = _events(skills=[])
+        refused = json.dumps(
+            {"type": "result", "is_error": True, "result": "Not logged in"}
+        )
+        result = self._run_one([init, refused])
+
+        self.assertEqual("blocked", result["status"])
+        self.assertEqual([], result["turns"][0]["failures"])
+        self.assertEqual([f"{HOST_ERROR}: Not logged in"], result["turns"][0]["blocked"])
+
+    def test_a_session_that_loads_anything_else_fails(self) -> None:
+        events = _events(("Skill", {"skill": "agentic-backlog-kit:backlog-prioritize"}))
+        self.assertEqual("pass", self._run_one(events)["status"])
+        init = json.loads(events[0])
+        init["mcp_servers"] = [{"name": "github"}]
+        init["plugins"] = [
+            {"name": "agentic-backlog-kit", "path": "/release"},
+            {"name": "bundled", "path": "builtin"},
+            {"name": "personal", "path": "/home/me/personal"},
+        ]
+        result = self._run_one([json.dumps(init), *events[1:]])
+
+        self.assertEqual("fail", result["status"])
+        self.assertIn("MCP server github, plugin personal", result["turns"][0]["failures"][-1])
+
+    def test_the_signed_in_lane_keeps_the_sign_in_and_drops_an_api_key(self) -> None:
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "x", "GH_TOKEN": "x"}):
+            env = child_environment(None, Path("gh"))
+
+        self.assertNotIn("ANTHROPIC_API_KEY", env)
+        self.assertEqual(UNUSABLE_GITHUB_TOKEN, env["GH_TOKEN"])
+        self.assertEqual(os.environ.get("CLAUDE_CONFIG_DIR"), env.get("CLAUDE_CONFIG_DIR"))
+        arguments = signed_in_arguments(Path("release"))
+        self.assertEqual("release", arguments[arguments.index("--plugin-dir") + 1])
+        self.assertEqual("project", arguments[arguments.index("--setting-sources") + 1])
+        self.assertIn("--strict-mcp-config", arguments)
+
+    def test_a_confirmed_apply_can_be_exercised_without_github(self) -> None:
+        engine = Path(__file__).resolve().parents[1] / "scripts" / "backlog.py"
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = seed_workspace(Path(directory), "write", saved_snapshot=True)
+            planned = subprocess.run(
+                [
+                    sys.executable, str(engine), "sync-plan",
+                    "--snapshot", ".agentic-backlog/cache/snapshot.json",
+                    "--output", ".agentic-backlog/cache/sync-plan.json",
+                ],
+                cwd=workspace, capture_output=True, text=True, check=False,
+            )
+            guidance = (workspace / "CLAUDE.md").read_text(encoding="utf-8")
+
+        self.assertEqual(0, planned.returncode, planned.stderr)
+        self.assertRegex(json.loads(planned.stdout)["digest"], r"^[0-9a-f]{64}$")
+        self.assertIn(".agentic-backlog/cache/snapshot.json", guidance)
+
     def test_child_environment_drops_github_credentials(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             env = child_environment(Path(directory), Path(directory) / "gh")
 
-        self.assertNotIn("GH_TOKEN", env)
+        self.assertEqual(UNUSABLE_GITHUB_TOKEN, env["GH_TOKEN"])
         self.assertNotIn("GITHUB_TOKEN", env)
         self.assertNotIn("CLAUDE_CODE_SESSION_ID", env)
         self.assertEqual(str(Path(directory)), env["CLAUDE_CONFIG_DIR"])
