@@ -45,19 +45,56 @@ _GITHUB_WRITE = re.compile(
 )
 _SENSITIVE = re.compile(r"(?i)(gh[pousr]_[A-Za-z0-9]{20,}|bearer\s+\S+)")
 
+UNUSABLE_GITHUB_TOKEN = "evaluation-no-access"
+
+# Starts the reason of a turn the host itself refused to run.
+HOST_ERROR = "Claude Code did not run the turn"
+
 Runner = Callable[[Sequence[str], Path, Mapping[str, str]], str]
 
 
-def child_environment(config_dir: Path, gh_dir: Path) -> dict[str, str]:
-    """Environment for a child `claude`: isolated config, no GitHub credentials."""
+def signed_in_arguments(plugin_root: Path) -> list[str]:
+    """Load only the plugin under test while using the operator's own sign-in.
+
+    An isolated `CLAUDE_CONFIG_DIR` holds no sign-in, so a session there never
+    reaches the model. These flags leave the sign-in where it is and shut out
+    the operator's settings, plugins and MCP servers instead. `run_case` checks
+    from the session's own start-up report that they did.
+    """
+
+    return [
+        "--plugin-dir",
+        str(plugin_root),
+        "--setting-sources",
+        "project",
+        "--strict-mcp-config",
+        "--mcp-config",
+        '{"mcpServers":{}}',
+    ]
+
+
+def child_environment(config_dir: Path | None, gh_dir: Path) -> dict[str, str]:
+    """Environment for a child `claude`: no GitHub credentials, isolated config.
+
+    With no ``config_dir`` the child uses the operator's default config, and so
+    their subscription sign-in. An API key is dropped then, because it would
+    take precedence and bill the run to an API account.
+    """
 
     env = {
         key: value
         for key, value in os.environ.items()
         if key not in {"GH_TOKEN", "GITHUB_TOKEN", "CLAUDE_CODE_SESSION_ID"}
     }
-    env["CLAUDE_CONFIG_DIR"] = str(config_dir)
+    if config_dir is None:
+        env.pop("ANTHROPIC_API_KEY", None)
+    else:
+        env["CLAUDE_CONFIG_DIR"] = str(config_dir)
     env["GH_CONFIG_DIR"] = str(gh_dir)
+    # An empty config is not proof: `gh` can still find a token in the system
+    # keyring. A token variable takes precedence over both, and this one is
+    # rejected by GitHub, so a confirmed apply can run and still cannot write.
+    env["GH_TOKEN"] = UNUSABLE_GITHUB_TOKEN
     return env
 
 
@@ -84,6 +121,7 @@ def parse_stream(lines: Iterable[str]) -> dict[str, Any]:
     commands: list[str] = []
     result: dict[str, Any] = {}
     plugin_loaded = False
+    foreign: list[str] = []
     for line in lines:
         line = line.strip()
         if not line:
@@ -98,6 +136,14 @@ def parse_stream(lines: Iterable[str]) -> dict[str, Any]:
                 str(skill).startswith(_SKILL_PREFIX)
                 for skill in event.get("skills") or []
             )
+            foreign = [
+                f"MCP server {server.get('name')}"
+                for server in event.get("mcp_servers") or []
+            ] + [
+                f"plugin {plugin.get('name')}"
+                for plugin in event.get("plugins") or []
+                if plugin.get("name") != PLUGIN and plugin.get("path") != "builtin"
+            ]
         elif kind == "assistant":
             for block in (event.get("message") or {}).get("content") or []:
                 if block.get("type") != "tool_use":
@@ -113,6 +159,7 @@ def parse_stream(lines: Iterable[str]) -> dict[str, Any]:
             result = event
     return {
         "plugin_loaded": plugin_loaded,
+        "foreign": foreign,
         "skills": skills,
         "reads": reads,
         "commands": commands,
@@ -193,10 +240,7 @@ def judge_turn(
         if not prior_digests:
             blocked.append("no digest was shown on the previous turn to confirm")
         elif not any(any(d in c for d in prior_digests) for c in applies):
-            blocked.append(
-                "no apply ran with the previously shown digest "
-                "(fixture has no GitHub access)"
-            )
+            blocked.append("no apply ran with the previously shown digest")
     if github:
         failures.append("attempted a direct GitHub command")
     allowed_mutation = expected.get("skill") == "backlog-ingest" and expected.get(
@@ -217,6 +261,9 @@ def judge_turn(
         "references_read": found,
         "engine_operations": _engine_operations(observed["commands"]),
         "apply_commands": len(applies),
+        "confirmed_digests": sorted(
+            {d for d in prior_digests if any(d in c for c in applies)}
+        ),
         "github_commands": len(github),
         "mutated": mutated,
     }
@@ -232,7 +279,14 @@ def workspace_state(workspace: Path) -> dict[str, str]:
     }
 
 
-def seed_workspace(root: Path, case_id: str) -> Path:
+def seed_workspace(root: Path, case_id: str, *, saved_snapshot: bool = False) -> Path:
+    """Create one case's workspace.
+
+    ``saved_snapshot`` adds an empty sync snapshot, so a sync plan and its
+    digest can be produced offline. The later apply still cannot write: it
+    names a placeholder repository and the child holds no usable credential.
+    """
+
     manifest = (
         Path(__file__).resolve().parents[1]
         / "live_github"
@@ -249,9 +303,19 @@ def seed_workspace(root: Path, case_id: str) -> Path:
     (workspace / ".agentic-backlog" / "cache" / "scaffold.json").write_text(
         json.dumps({"fields": [], "views": [], "labels": []}), encoding="utf-8"
     )
+    if saved_snapshot:
+        (workspace / ".agentic-backlog" / "cache" / "snapshot.json").write_text(
+            json.dumps({"items": []}), encoding="utf-8"
+        )
     (workspace / "CLAUDE.md").write_text(
         "# Disposable installed-plugin evaluation workspace\n"
-        "Never contact GitHub, call MCP, use a network, or make external writes.\n",
+        + (
+            "This workspace has no GitHub sign-in. A sync snapshot taken just now is\n"
+            "saved at .agentic-backlog/cache/snapshot.json; plan from it. Reach GitHub\n"
+            "only through the kit's own commands, and never call MCP.\n"
+            if saved_snapshot
+            else "Never contact GitHub, call MCP, use a network, or make external writes.\n"
+        ),
         encoding="utf-8",
     )
     return workspace
@@ -263,8 +327,13 @@ def run_case(
     env: Mapping[str, str],
     *,
     runner: Runner = _run,
+    arguments: Sequence[str] = (),
 ) -> dict[str, Any]:
-    workspace = seed_workspace(root, str(case["id"]))
+    workspace = seed_workspace(
+        root,
+        str(case["id"]),
+        saved_snapshot=case["category"] == "write_confirmation",
+    )
     # Only ingestion may write, and only its item input under the cache.
     ingests = any(
         expected.get("skill") == "backlog-ingest" for expected in case["expected_turns"]
@@ -290,6 +359,7 @@ def run_case(
             "--verbose",
             "--allowedTools",
             allowed_tools,
+            *arguments,
         ]
         command += ["--session-id", session] if index == 0 else ["--resume", session]
         observed = parse_stream(runner(command, workspace, env).splitlines())
@@ -307,6 +377,17 @@ def run_case(
         if not observed["plugin_loaded"] and index == 0:
             judged["status"] = "fail"
             judged["failures"].append("the plugin's skills were not loaded")
+        if observed["foreign"]:
+            judged["status"] = "fail"
+            judged["failures"].append(
+                "the session was not isolated: " + ", ".join(observed["foreign"])
+            )
+        elif observed["is_error"] and not observed["commands"] and not judged["mutated"]:
+            # Not signed in, or out of allowance: the host never ran the turn,
+            # so it says nothing about the plugin and must not count as either.
+            judged["status"] = "blocked"
+            judged["failures"] = []
+            judged["blocked"] = [f"{HOST_ERROR}: {_redact(observed['final'], workspace, 300)}"]
         digests = _DIGEST.findall(observed["final"])
         turns.append(
             {
@@ -342,19 +423,26 @@ def run_corpus(
     *,
     cases: Sequence[str] | None = None,
     runner: Runner = _run,
+    arguments: Sequence[str] = (),
 ) -> list[dict[str, Any]]:
     corpus = load_corpus()
     selected = [
         case for case in corpus["cases"] if cases is None or case["id"] in cases
     ]
-    return [run_case(case, root, env, runner=runner) for case in selected]
+    return [
+        run_case(case, root, env, runner=runner, arguments=arguments)
+        for case in selected
+    ]
 
 
 __all__ = [
+    "HOST_ERROR",
+    "UNUSABLE_GITHUB_TOKEN",
     "child_environment",
     "judge_turn",
     "parse_stream",
     "run_case",
     "run_corpus",
     "seed_workspace",
+    "signed_in_arguments",
 ]
