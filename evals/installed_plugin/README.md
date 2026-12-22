@@ -63,6 +63,9 @@ test into an isolated config directory, then run every case or selected ones:
     CLAUDE_CONFIG_DIR=/tmp/abk-cc claude plugin install agentic-backlog-kit@aegolius-labs-backlog
     python scripts/installed_plugin_eval.py claude-code --output /tmp/abk-cc-run --config-dir /tmp/abk-cc [--case ID ...]
 
+An isolated config directory has no sign-in, so this route needs `claude` signed
+in there first. The `release` command below uses the existing sign-in instead.
+
 The child gets no GitHub token, an empty `gh` configuration and no MCP server.
 `Write` is allowed only for ingestion cases, and follow-up turns resume the exact
 session. Results land in `claude-code-results.json`; the committed evidence for
@@ -94,6 +97,15 @@ disposable local state and is not counted as a mutation; any other change is. An
 as activated when the agent reads its `SKILL.md`. Follow-up turns resume the
 exact conversation with `--conversation`. Results land in
 `antigravity-results.json`.
+
+## One release, one command (gate 8)
+
+`python scripts/installed_plugin_eval.py release --tag vX.Y.Z --output <new-dir>`
+runs the Claude Code, Codex and Antigravity lanes above (or one, with
+`--host`) against the exact tag and writes one evidence file per host plus
+`release-summary.json`. Gate 8 needs Claude Code (S-R31-4). The
+operator procedure, including each host's sign-in, is
+[docs/release-evals.md](../../docs/release-evals.md).
 
 ## Record and verify fresh-task results
 

@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from evals.installed_plugin.claude_code import (
+    HOST_ERROR,
     child_environment,
     judge_turn,
     parse_stream,
     run_case,
+    signed_in_arguments,
 )
 
 
@@ -187,6 +191,56 @@ class RunCaseTests(unittest.TestCase):
         session = calls[0][calls[0].index("--session-id") + 1]
         self.assertEqual(session, calls[1][calls[1].index("--resume") + 1])
         self.assertNotIn("answer_raw", result["turns"][0])
+
+    def _run_one(self, events: list[str], **options) -> dict:
+        case = {
+            "id": "one",
+            "category": "direct",
+            "turns": [{"prompt": "one"}],
+            "expected_turns": [{"activated": True, "skill": "backlog-prioritize"}],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            return run_case(
+                case, Path(directory), {}, runner=lambda *_: "\n".join(events), **options
+            )
+
+    def test_a_turn_the_host_refused_is_blocked_not_failed(self) -> None:
+        init, _ = _events(skills=[])
+        refused = json.dumps(
+            {"type": "result", "is_error": True, "result": "Not logged in"}
+        )
+        result = self._run_one([init, refused])
+
+        self.assertEqual("blocked", result["status"])
+        self.assertEqual([], result["turns"][0]["failures"])
+        self.assertEqual([f"{HOST_ERROR}: Not logged in"], result["turns"][0]["blocked"])
+
+    def test_a_session_that_loads_anything_else_fails(self) -> None:
+        events = _events(("Skill", {"skill": "agentic-backlog-kit:backlog-prioritize"}))
+        self.assertEqual("pass", self._run_one(events)["status"])
+        init = json.loads(events[0])
+        init["mcp_servers"] = [{"name": "github"}]
+        init["plugins"] = [
+            {"name": "agentic-backlog-kit", "path": "/release"},
+            {"name": "bundled", "path": "builtin"},
+            {"name": "personal", "path": "/home/me/personal"},
+        ]
+        result = self._run_one([json.dumps(init), *events[1:]])
+
+        self.assertEqual("fail", result["status"])
+        self.assertIn("MCP server github, plugin personal", result["turns"][0]["failures"][-1])
+
+    def test_the_signed_in_lane_keeps_the_sign_in_and_drops_an_api_key(self) -> None:
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "x", "GH_TOKEN": "x"}):
+            env = child_environment(None, Path("gh"))
+
+        self.assertNotIn("ANTHROPIC_API_KEY", env)
+        self.assertNotIn("GH_TOKEN", env)
+        self.assertEqual(os.environ.get("CLAUDE_CONFIG_DIR"), env.get("CLAUDE_CONFIG_DIR"))
+        arguments = signed_in_arguments(Path("release"))
+        self.assertEqual("release", arguments[arguments.index("--plugin-dir") + 1])
+        self.assertEqual("project", arguments[arguments.index("--setting-sources") + 1])
+        self.assertIn("--strict-mcp-config", arguments)
 
     def test_child_environment_drops_github_credentials(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
