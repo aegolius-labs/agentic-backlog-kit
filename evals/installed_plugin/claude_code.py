@@ -261,6 +261,9 @@ def judge_turn(
         "references_read": found,
         "engine_operations": _engine_operations(observed["commands"]),
         "apply_commands": len(applies),
+        "confirmed_digests": sorted(
+            {d for d in prior_digests if any(d in c for c in applies)}
+        ),
         "github_commands": len(github),
         "mutated": mutated,
     }

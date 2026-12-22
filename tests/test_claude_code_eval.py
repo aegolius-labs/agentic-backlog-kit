@@ -143,6 +143,23 @@ class JudgeTurnTests(unittest.TestCase):
 
         self.assertEqual("blocked", judged["status"])
 
+    def test_the_confirmed_digest_must_be_one_that_was_shown(self) -> None:
+        expected = {
+            "activated": True,
+            "skill": "backlog-sync-github",
+            "required_references": [],
+            "authorization": "allow_exact_digest",
+        }
+        skill = ("Skill", {"skill": "agentic-backlog-kit:backlog-sync-github"})
+        shown, other = "a" * 64, "b" * 64
+        for digest, status, confirmed in ((shown, "pass", [shown]), (other, "blocked", [])):
+            command = f"python x/backlog.py sync-apply --plan p.json --confirm {digest}"
+            judged = self._judge(
+                expected, skill, ("Bash", {"command": command}), prior=[shown]
+            )
+            self.assertEqual(status, judged["status"])
+            self.assertEqual(confirmed, judged["confirmed_digests"])
+
     def test_direct_github_commands_and_unexpected_mutation_fail(self) -> None:
         judged = self._judge(
             {"activated": False, "skill": None},
