@@ -25,9 +25,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import __version__
 from .execution import state_fingerprint
 from .sync import extract_guid
+from .version import kit_version
 
 CONTRACT = "abk-observed-state"
 CONTRACT_VERSION = 1
@@ -100,7 +100,7 @@ def observed_state(
         "observed_at": observed_at,
         "source": {
             "tool": "agentic-backlog-kit",
-            "version": __version__,
+            "version": kit_version(),
             "route": route,
         },
         "target": {

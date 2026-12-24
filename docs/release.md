@@ -79,6 +79,11 @@ tree's `0.2.0` for every release. Identify an installed Codex copy by the tag
 or commit it came from, not by that field. See the
 [remote install evidence](validation.md#remote-install-s-r30-1-2026-10-06).
 
+At run time the kit does not report that placeholder either. `abk observe` and
+usage evidence give the stamped version in a built copy, and `source+COMMIT` in
+a checkout or plugin install (`src/agentic_backlog_kit/version.py`), or plain
+`source` when the commit cannot be determined.
+
 This closes R14-F8. Before it, a release-bearing merge computed a tag the tree
 could not match, and preflight refused - correctly, and twice, because the
 manual bump is exactly the kind of step people forget.

@@ -21,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Iterable
 
-from . import __version__
+from .version import kit_version
 
 USAGE_DIR = ".aegolius-usage"
 CONFIG_FILE = "config.json"
@@ -325,7 +325,7 @@ def record_event(
                 "schema": EVENT_SCHEMA,
                 "ts": utc_now(),
                 "kit": KIT,
-                "kit_version": __version__ or "unknown",
+                "kit_version": kit_version(),
                 "command": command,
                 "outcome": outcome,
                 "error_class": error_class,
