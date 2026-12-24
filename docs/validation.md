@@ -642,8 +642,8 @@ macOS for this owner kind.
 
 The quickstart and all six skills were read and followed as a new user would,
 at `d89a178`, and the riskiest paths were tested in an Agentic QA Kit session.
-GitHub was the in-memory simulator from `api_benchmark.py`; nothing was written
-to the live service.
+GitHub was the in-memory simulator from `api_benchmark.py`, except for the
+sprint check below.
 
 | Probe | At `d89a178` | With the fixes |
 | --- | --- | --- |
@@ -662,9 +662,23 @@ reports, because the simulator has no schedule. GitHub replaces the whole
 schedule on each update, so an iteration sent without its ID loses its items:
 a [measured control write](https://github.com/paulcaron16k/gh-agile/issues/290)
 cleared 13 of 13 assignments, and the same write with IDs cleared none. The kit
-sent no IDs and left out completed iterations. It now sends both; the request is
-tested, and a live run is still to be done.
+sent no IDs and left out completed iterations. It now sends both.
 
-**Not covered:** the live service, interruptions of `init-apply` and
+This was then run on live GitHub, on a new private repository and Project
+(`aegolius-labs/abk-sprint-check-20261224`, Project 8), on Windows with `gh`.
+Three items were in sprints throughout:
+
+| Step | Existing iteration IDs | Items that kept their sprint |
+| --- | --- | --- |
+| `main` at `16d97ec` (v0.26.3) adds Sprint 2 | Kept | 2 of 2 |
+| Adds Sprint 3 | Kept | 3 of 3 |
+| Adds Sprint 4, with a completed Sprint 0 holding an item | Kept, Sprint 0 included | 3 of 3 |
+| `916c0a9` (v0.26.2) adds Sprint 5, as a control | All replaced, Sprint 0 deleted | 0 of 3 |
+
+Sprint 0 was created by a direct API call, because the kit does not create a
+sprint that is already over. The control also exited 1 with an identity error,
+after GitHub had been written.
+
+**Not covered:** the other probes on the live service, interruptions of `init-apply` and
 `scaffold-apply`, and an agent following the skills. This was done by the kit's
 own maintainers, so it does not count toward the pilot (gate 12).
