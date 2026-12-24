@@ -177,6 +177,14 @@ on it passed all 21 cases in Claude Code
 ([validation.md](docs/validation.md)). S-R31-4 stays open, because its run must
 be on the release 1.0 is cut from. The owner's pilot (R34) is next.
 
+**2026-12-24.** Before the pilot, the maintainers followed the quickstart and
+the six skills as a new user would, and tested the riskiest paths with
+Agentic QA Kit ([validation.md](docs/validation.md)). The defects it confirmed
+are fixed: among them, committing a sprint planned nothing, adding a sprint
+cleared the sprint of items already planned, and an interrupted sync could leave
+a card without a Status. This does not count toward gate 12. The order of work
+is unchanged: R34, then what it finds, then S-R31-4 on the 1.0 candidate.
+
 Earlier ordering, kept for history: **R28** and **R29** (scale and GitHub
 lag), then installation and evaluation (**R30**-**R32**), then **R10**, then
 the stability policy and an outside pilot (**R33**, **R34**). Outstanding

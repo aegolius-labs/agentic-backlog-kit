@@ -56,6 +56,9 @@ The format follows Keep a Changelog, and releases use semantic versioning.
   next sprint in sequence is created when it still covers today; before, it had
   to be planned on the exact day the last one ended. A first sprint that is
   already over is refused instead of created, and each refusal says what to do.
+- Apply commands print how many actions of each kind they completed
+  (`completed_by_kind`) instead of every action with its issue body. The receipt
+  file still holds them all.
 - A sync that stopped after adding a card but before setting its Status is now
   finished by the next one. Before, the card stayed in "No Status" and every
   later sync reported convergence. The kit writes Status last, and a card with
