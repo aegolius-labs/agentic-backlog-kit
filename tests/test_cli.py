@@ -591,7 +591,18 @@ class CliTests(unittest.TestCase):
                 )
                 self.assertIn("Priority", json.loads(refused.getvalue())["message"])
                 self.assertEqual([], github.issues)
-                self.assertEqual(0, main(command + ["--confirm", first.digest]))
+                printed = io.StringIO()
+                with redirect_stdout(printed):
+                    self.assertEqual(0, main(command + ["--confirm", first.digest]))
+                # The receipt file keeps each action; the command prints counts.
+                summary = json.loads(printed.getvalue())
+                saved = json.loads(receipt_path.read_text(encoding="utf-8"))
+                self.assertNotIn("completed_actions", summary)
+                self.assertEqual(2, summary["completed_by_kind"]["issue.create"])
+                self.assertEqual(
+                    len(saved["completed_actions"]),
+                    sum(summary["completed_by_kind"].values()),
+                )
 
                 # Only the kit-derived score is stale now.
                 for project_item in github.project_items:

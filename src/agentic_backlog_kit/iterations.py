@@ -345,14 +345,24 @@ def _initialization_entries(
     current/next interval without inventing completed server state.
     """
 
+    late = (
+        f"The schedule in the manifest starts on {start.isoformat()}, and its first "
+        f"{duration}-day sprint does not cover {as_of.isoformat()}. Set "
+        "workflow.iteration.start_date to the day the first sprint starts, then plan again"
+    )
     if target not in {"@current", "@next"}:
+        # A first sprint already in the past would be created as completed, and
+        # nothing could be assigned to it.
+        if as_of >= start + timedelta(days=duration):
+            raise ManifestError(late)
         entry = _new_entry(target, start, duration)
         return [entry], entry
 
     if as_of < start:
         if target == "@current":
             raise ManifestError(
-                "Cannot deterministically initialize @current before the manifest schedule start"
+                "Cannot initialize @current: the manifest's schedule starts on "
+                f"{start.isoformat()}. Use @next, or an earlier workflow.iteration.start_date"
             )
         target_index = 0
     else:
@@ -363,18 +373,12 @@ def _initialization_entries(
             # definition as completed.  Without a server-owned schedule that
             # lifecycle state cannot be inferred safely during initialization.
             if interval_index > 0:
-                raise ManifestError(
-                    "Cannot deterministically initialize @current after the first interval; "
-                    "use an explicit title or initialize at the manifest schedule start"
-                )
+                raise ManifestError(late)
             target_index = 0
         else:
             target_index = interval_index + 1
             if target_index > 1:
-                raise ManifestError(
-                    "Cannot deterministically initialize @next after the first interval; "
-                    "use an explicit title or initialize at the manifest schedule start"
-                )
+                raise ManifestError(late)
 
     seed_title = f"{field_name} 1"
     entries = [
@@ -548,10 +552,21 @@ def build_iteration_plan(
         current = lifecycle["current"]
         additions: list[dict[str, Any]] = []
         if current is None:
-            if next_start != selected_date:
+            if selected_date < next_start:
                 raise ManifestError(
-                    "Cannot safely extend a stale or gapped iteration schedule; "
-                    "the next derived start must equal as_of"
+                    f"No sprint covers {selected_date.isoformat()}; the schedule is "
+                    f"already planned to {next_start.isoformat()}. Use @next or an "
+                    "exact sprint title"
+                )
+            # Planned a few days late, the next sprint in sequence still covers
+            # today. Past that, a sprint would have to be skipped or invented.
+            if selected_date >= next_start + timedelta(days=desired_duration):
+                raise ManifestError(
+                    f"The sprint schedule ended on {next_start.isoformat()}, and the "
+                    f"next {desired_duration}-day sprint would not cover "
+                    f"{selected_date.isoformat()}. Add a sprint that does in the "
+                    f"Project's settings, under the '{field['name']}' field, then "
+                    "refresh the snapshot"
                 )
             derived_current = _new_entry(
                 _increment_title(last["title"]), next_start, desired_duration

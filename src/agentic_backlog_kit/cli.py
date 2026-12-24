@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import shutil
+from collections import Counter
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any, Sequence
@@ -134,6 +135,19 @@ def _print_json(data: Any) -> None:
     encoding = (getattr(sys.stdout, "encoding", None) or "utf-8").lower()
     unicode_safe = encoding.replace("_", "-") in {"utf-8", "utf8"}
     print(json.dumps(data, indent=2, ensure_ascii=not unicode_safe))
+
+
+def _receipt_summary(receipt: Any) -> dict[str, Any]:
+    """The receipt with its journal counted by kind.
+
+    The receipt file keeps every action in full. Printing them again puts each
+    issue body into the context of the agent that ran the command.
+    """
+
+    summary = asdict(receipt)
+    kinds = Counter(action["kind"] for action in summary.pop("completed_actions"))
+    summary["completed_by_kind"] = dict(sorted(kinds.items()))
+    return summary
 
 
 def _print_text(text: str) -> None:
@@ -1244,7 +1258,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         save_manifest(manifest_path, merged, expected_sha256=current_sha256)
         _print_json(
             {
-                **asdict(applied),
+                **_receipt_summary(applied),
                 **receipt_file.identity(),
                 "manifest": args.manifest,
                 "imported_items": [item["id"] for item in plan.items],
@@ -1322,7 +1336,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         receipt = receipt_file.write(
             replace(receipt, verification=verification.as_dict())
         )
-        _print_json({**asdict(receipt), "receipt": str(receipt_file.path)})
+        _print_json({**_receipt_summary(receipt), "receipt": str(receipt_file.path)})
         return 0 if verification.converged else 1
     if args.command in {"scaffold-snapshot", "scaffold-plan"}:
         github = manifest["github"]
@@ -1430,7 +1444,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         verified = verify_iteration_apply(plan, fresh_manifest, reader.read())
         _print_json(
             {
-                **asdict(result),
+                **_receipt_summary(result),
                 **receipt_file.identity(),
                 "verified": True,
                 "resolved_title": verified.resolved_title,
@@ -1471,7 +1485,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             project_snapshot=snapshot,
             journal=receipt_file.write,
         )
-        _print_json({**asdict(receipt), **receipt_file.identity()})
+        _print_json({**_receipt_summary(receipt), **receipt_file.identity()})
         return 0
     raise AssertionError(f"Unhandled command: {args.command}")
 

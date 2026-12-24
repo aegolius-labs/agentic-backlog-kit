@@ -738,10 +738,10 @@ class GitHubService:
     def update_project_field_iterations(self, payload: dict[str, Any]) -> None:
         """Replace an iteration schedule with the complete reviewed configuration.
 
-        GitHub's current ProjectV2Iteration input does not accept existing IDs or
-        completion state. The reviewed plan carries those as preconditions; the
-        mutation repeats all active title/date/duration definitions and refresh
-        verification is responsible for confirming their server-owned IDs.
+        GitHub deletes every iteration the mutation leaves out, and recreates one
+        sent without its ID. Either way the items in it lose their sprint. So all
+        existing iterations are sent, completed ones included, each with its ID.
+        GitHub derives completion from the dates.
         """
 
         configuration = payload.get("iteration_configuration")
@@ -750,6 +750,7 @@ class GitHubService:
         start_date = configuration.get("start_date")
         duration = configuration.get("duration_days")
         iterations = configuration.get("iterations")
+        completed = configuration.get("completed_iterations") or []
         if (
             not isinstance(start_date, str)
             or isinstance(duration, bool)
@@ -757,12 +758,17 @@ class GitHubService:
             or duration < 1
             or not isinstance(iterations, list)
             or not iterations
+            or not isinstance(completed, list)
         ):
             raise GitHubApiError(422, "Iteration field update configuration is incomplete")
         mutation_iterations = []
-        for raw in iterations:
+        entries = [(raw, True) for raw in completed] + [
+            (raw, False) for raw in iterations
+        ]
+        for raw, is_completed in entries:
             if not isinstance(raw, dict):
                 raise GitHubApiError(422, "Iteration field update entry is malformed")
+            identifier = raw.get("id")
             title = raw.get("title")
             entry_start = raw.get("start_date")
             entry_duration = raw.get("duration_days")
@@ -773,16 +779,23 @@ class GitHubService:
                 or isinstance(entry_duration, bool)
                 or not isinstance(entry_duration, int)
                 or entry_duration < 1
-                or raw.get("completed") is not False
+                or raw.get("completed") is not is_completed
+                or (identifier is None and is_completed)
+                or (
+                    identifier is not None
+                    and (not isinstance(identifier, str) or not identifier)
+                )
             ):
                 raise GitHubApiError(422, "Iteration field update entry is incomplete")
-            mutation_iterations.append(
-                {
-                    "title": title,
-                    "startDate": entry_start,
-                    "duration": entry_duration,
-                }
-            )
+            entry = {
+                "title": title,
+                "startDate": entry_start,
+                "duration": entry_duration,
+            }
+            if identifier is not None:
+                entry["id"] = identifier
+            mutation_iterations.append(entry)
+        mutation_iterations.sort(key=lambda entry: entry["startDate"])
         self.transport.graphql(
             """
             mutation UpdateIterationField($input: UpdateProjectV2FieldInput!) {

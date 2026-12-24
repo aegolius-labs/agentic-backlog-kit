@@ -184,7 +184,7 @@ python scripts/backlog.py sync-plan `
   --output .agentic-backlog/cache/sync-plan.json
 ```
 
-Iteration updates preserve the observed active schedule and require a post-apply refresh to verify GitHub-owned IDs before work can be assigned. Completed, overlapping, duplicate, stale/gapped, or ambiguous targets fail before mutation.
+Iteration updates send every existing sprint, completed ones included, with its ID so items keep their sprint, and require a post-apply refresh to verify GitHub-owned IDs before work can be assigned. Completed, overlapping, duplicate, gapped, or ambiguous targets fail before mutation.
 
 Use the same workflow for issues and Project items:
 

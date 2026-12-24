@@ -211,6 +211,52 @@ class IterationNormalizationTests(unittest.TestCase):
 
 
 class IterationPlanningTests(unittest.TestCase):
+    def _after_sprint_9(self, as_of: str, target: str = "@current"):
+        data = manifest()
+        data["workflow"]["iteration"] = {
+            "field": "Sprint",
+            "start_date": "2026-08-03",
+            "duration_days": 14,
+        }
+        return build_iteration_plan(
+            data,
+            project_snapshot(iteration_field(active=[])),
+            target=target,
+            as_of=as_of,
+        )
+
+    def test_a_sprint_planned_days_late_continues_the_sequence(self) -> None:
+        for as_of in ("2026-08-17", "2026-08-20", "2026-08-30"):
+            with self.subTest(as_of=as_of):
+                plan = self._after_sprint_9(as_of)
+                planned = plan.actions[0].payload["iteration_configuration"]
+                self.assertEqual("Sprint 10", plan.resolved_title)
+                self.assertEqual("2026-08-17", planned["iterations"][0]["start_date"])
+                self.assertEqual("2026-08-31", planned["iterations"][1]["start_date"])
+
+    def test_a_longer_gap_is_refused_with_the_way_out(self) -> None:
+        with self.assertRaisesRegex(ManifestError, "Add a sprint that does"):
+            self._after_sprint_9("2026-08-31")
+
+    def test_a_first_sprint_already_over_is_never_created(self) -> None:
+        data = manifest()
+        data["workflow"]["iteration"] = {
+            "field": "Sprint",
+            "start_date": "2026-08-03",
+            "duration_days": 14,
+        }
+        empty = project_snapshot(iteration_field(active=[], completed=[]))
+        empty["fields"][0]["iteration_configuration"].update(
+            start_date=None, duration_days=0
+        )
+        for target in ("Sprint 1", "@current"):
+            with self.subTest(target=target), self.assertRaisesRegex(
+                ManifestError, "workflow.iteration.start_date"
+            ):
+                build_iteration_plan(data, empty, target=target, as_of="2026-08-17")
+        plan = build_iteration_plan(data, empty, target="Sprint 1", as_of="2026-08-16")
+        self.assertEqual("Sprint 1", plan.resolved_title)
+
     def test_initializes_empty_field_from_explicit_title_and_manifest_schedule(self) -> None:
         data = manifest()
         data["workflow"]["iteration"] = {

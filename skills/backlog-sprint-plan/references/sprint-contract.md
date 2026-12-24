@@ -16,11 +16,11 @@ Iteration target resolution uses a fresh normalized Project field snapshot:
 - an exact title must identify one active iteration;
 - `@current` means the single active interval containing the supplied/current date;
 - `@next` means the earliest future active interval;
-- completed titles and ambiguous, overlapping, stale/gapped, or incomplete schedules fail closed.
+- completed titles and ambiguous, overlapping, gapped, or incomplete schedules fail closed.
 
-When the required current/next interval is absent, the engine can extend only a contiguous schedule with a matching duration and an unambiguous numeric-suffix title. A rollover with no current entry is safe only at the exact prior-iteration boundary; it creates deterministic current and next definitions. Any lifecycle change uses a separate digest-confirmed `iteration-plan`/`iteration-apply` flow.
+When the required current/next interval is absent, the engine can extend only a contiguous schedule with a matching duration and an unambiguous numeric-suffix title. A rollover with no current entry creates the next sprint in sequence, starting where the last one ended, and the one after it. It is refused when that next sprint would not cover today; add a sprint in the Project's settings instead. Any lifecycle change uses a separate digest-confirmed `iteration-plan`/`iteration-apply` flow.
 
-GitHub's current `ProjectV2Iteration` input accepts title, start date, and duration but not an existing iteration ID or completion flag. Consequently, the update repeats every observed active definition unchanged, binds active and completed IDs/configuration in its precondition, and requires a post-apply refresh to prove that GitHub preserved them and assigned an ID to the new target. Never assign items before this verification succeeds.
+GitHub replaces the whole schedule on every update. An iteration that is left out, or sent without its ID, loses its items. The update therefore sends every active and completed iteration unchanged with its ID, binds them in its precondition, and requires a post-apply refresh to prove that GitHub preserved them and assigned an ID to the new target. Never assign items before this verification succeeds.
 
 Commands:
 
