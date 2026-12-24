@@ -328,6 +328,65 @@ class CliTests(unittest.TestCase):
             self.assertEqual("ITER_SERVER_1", payload["resolved_iteration_id"])
             self.assertEqual("completed", json.loads(receipt_path.read_text())["status"])
 
+    def test_iteration_commands_say_what_happened_and_what_is_next(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data = manifest()
+            data["workflow"]["iteration"] = {
+                "field": "Sprint",
+                "start_date": "2026-09-07",
+                "duration_days": 14,
+            }
+            before = {
+                "fields": [
+                    {
+                        "id": "FIELD_SPRINT",
+                        "name": "Sprint",
+                        "data_type": "ITERATION",
+                        "iteration_configuration": {
+                            "start_date": None,
+                            "duration_days": 0,
+                            "iterations": [],
+                            "completed_iterations": [],
+                        },
+                    }
+                ],
+                "views": [],
+                "labels": [],
+            }
+            (root / "manifest.json").write_text(json.dumps(data), encoding="utf-8")
+            (root / "snapshot.json").write_text(json.dumps(before), encoding="utf-8")
+            files = ["--manifest", str(root / "manifest.json")]
+            with redirect_stdout(io.StringIO()) as planned:
+                main(
+                    ["iteration-plan", *files, "--target", "Sprint 1"]
+                    + ["--as-of", "2026-09-07", "--output", str(root / "plan.json")]
+                    + ["--snapshot", str(root / "snapshot.json")]
+                )
+            summary = json.loads(planned.getvalue())
+            self.assertFalse(summary["ready"])
+            self.assertIn("apply this plan to create 'Sprint 1'", summary["next_step"])
+
+            # GitHub accepts the write, and the refresh does not show the sprint.
+            reader = Mock()
+            reader.return_value.read.side_effect = [before, before]
+            with (
+                patch("agentic_backlog_kit.cli._transport", return_value=object()),
+                patch("agentic_backlog_kit.cli.GitHubScaffoldSnapshotReader", reader),
+                patch("agentic_backlog_kit.cli.GitHubService"),
+                patch("agentic_backlog_kit.cli.GitHubScaffoldExecutor"),
+                redirect_stderr(io.StringIO()) as refused,
+            ):
+                status = main(
+                    ["iteration-apply", *files, "--plan", str(root / "plan.json")]
+                    + ["--confirm", summary["digest"]]
+                    + ["--receipt", str(root / "receipt.json")]
+                )
+            self.assertEqual(1, status)
+            self.assertIn(
+                "schedule was already written", json.loads(refused.getvalue())["message"]
+            )
+
     def test_init_apply_captures_created_number_and_emits_fresh_scaffold_plan(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

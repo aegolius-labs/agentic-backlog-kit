@@ -1401,7 +1401,15 @@ def _dispatch(args: argparse.Namespace) -> int:
                     "digest": plan.digest,
                     "target": plan.target,
                     "resolved_title": plan.resolved_title,
+                    # Whether items can be assigned already, not whether the
+                    # plan can be applied.
                     "ready": plan.ready,
+                    "next_step": (
+                        f"'{plan.resolved_title}' exists; items can be assigned to it"
+                        if plan.ready
+                        else f"Review and apply this plan to create "
+                        f"'{plan.resolved_title}'; items can be assigned to it after that"
+                    ),
                     "actions": len(plan.actions),
                 }
             )
@@ -1441,7 +1449,15 @@ def _dispatch(args: argparse.Namespace) -> int:
             project_snapshot=snapshot,
             journal=receipt_file.write,
         )
-        verified = verify_iteration_apply(plan, fresh_manifest, reader.read())
+        try:
+            verified = verify_iteration_apply(plan, fresh_manifest, reader.read())
+        except (ManifestError, IterationAuthorizationError) as error:
+            if not plan.actions:
+                raise
+            raise IterationAuthorizationError(
+                f"{error}. The schedule was already written, so items may have lost "
+                "their sprint: check them in the Project before planning again"
+            ) from error
         _print_json(
             {
                 **_receipt_summary(result),

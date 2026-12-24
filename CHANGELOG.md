@@ -47,6 +47,10 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- `iteration-plan` says what to do next. A plan that only needed applying
+  printed `ready: false` and nothing else. If GitHub changes the existing
+  sprints, `iteration-apply` now says the schedule was already written. The
+  quickstart explains how to create the first sprint.
 - Adding a sprint no longer clears the sprint of items already planned.
   `iteration-apply` replaced the Project's schedule without sending the existing
   iterations' IDs, and left out completed ones, so GitHub recreated or deleted

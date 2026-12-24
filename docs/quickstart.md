@@ -260,9 +260,21 @@ A first sync is converged when a fresh `abk sync-plan` reports `"actions": 0`.
 
 - `abk next --explain 5` names the next executable item and why it passed over
   the higher-ranked ones.
-- `abk sprint-plan --capacity N --sprint @next --snapshot ...` packs a sprint.
-  See the README. It writes nothing. To put its items in the sprint, plan a
-  sync that moves them, then confirm and apply it as above:
+- A new Project has no sprints yet. The first one starts on
+  `workflow.iteration.start_date` in the manifest, which is the day you ran
+  `init-apply`, and lasts `duration_days` (14). Change either before creating
+  it if you want another schedule. Then plan it, read the plan, and apply it
+  with its digest:
+
+  ```text
+  abk iteration-plan --target "Sprint 1" --output .agentic-backlog/cache/iteration-plan.json
+  abk iteration-apply --plan .agentic-backlog/cache/iteration-plan.json --confirm DIGEST
+  ```
+
+  Add the following one the same way, with `--target @next`.
+- `abk sprint-plan --capacity N --sprint "Sprint 1" --snapshot ...` packs a
+  sprint. See the README. It writes nothing. To put its items in the sprint,
+  plan a sync that moves them, then confirm and apply it as above:
   `abk sync-plan --transition-sprint S-EMAIL="Sprint 1" --transition S-EMAIL=Planned --output .agentic-backlog/cache/sync-plan.json`.
 - Move a card on the board, or with `--transition ID=STATUS`. GitHub owns Status
   and Sprint once an item is there, so editing them in the manifest changes
