@@ -47,6 +47,15 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- Adding a sprint no longer clears the sprint of items already planned.
+  `iteration-apply` replaced the Project's schedule without sending the existing
+  iterations' IDs, and left out completed ones, so GitHub recreated or deleted
+  them and their items lost their Sprint. GitHub accepts the IDs since its
+  2026-10-01 schema.
+- Sprint planning no longer stops when a sprint is planned a few days late. The
+  next sprint in sequence is created when it still covers today; before, it had
+  to be planned on the exact day the last one ended. A first sprint that is
+  already over is refused instead of created, and each refusal says what to do.
 - A sync that stopped after adding a card but before setting its Status is now
   finished by the next one. Before, the card stayed in "No Status" and every
   later sync reported convergence. The kit writes Status last, and a card with

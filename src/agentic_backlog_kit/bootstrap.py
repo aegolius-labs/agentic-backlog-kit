@@ -103,7 +103,7 @@ def _select_project(
         ]
         if not matches:
             raise ManifestError(
-                f"Organization Project #{project_number} was not found or is closed"
+                f"Project #{project_number} was not found or is closed"
             )
         selected = matches[0]
         if project_title is not None and selected.get("title") != project_title:
@@ -126,7 +126,8 @@ def _select_project(
         numbers = ", ".join(str(project.get("number")) for project in matches)
         selector = project_title if project_title is not None else repository
         raise ManifestError(
-            f"Project discovery for '{selector}' is ambiguous; matching numbers: {numbers}"
+            f"Project discovery for '{selector}' is ambiguous; matching numbers: {numbers}. "
+            "Choose one with --project-number"
         )
     return matches[0] if matches else None
 

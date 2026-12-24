@@ -657,6 +657,14 @@ to the live service.
 `tests/test_interrupted_sync.py` and `tests/test_first_run_errors.py` keep these
 fixed.
 
+Sprint extension was checked against GitHub's published schema and two outside
+reports, because the simulator has no schedule. GitHub replaces the whole
+schedule on each update, so an iteration sent without its ID loses its items:
+a [measured control write](https://github.com/paulcaron16k/gh-agile/issues/290)
+cleared 13 of 13 assignments, and the same write with IDs cleared none. The kit
+sent no IDs and left out completed iterations. It now sends both; the request is
+tested, and a live run is still to be done.
+
 **Not covered:** the live service, interruptions of `init-apply` and
 `scaffold-apply`, and an agent following the skills. This was done by the kit's
 own maintainers, so it does not count toward the pilot (gate 12).

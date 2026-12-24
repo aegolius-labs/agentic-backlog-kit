@@ -711,13 +711,20 @@ class GitHubServiceTests(unittest.TestCase):
         self.assertNotIn("visible_fields", request)
         self.assertEqual("roadmap", request["layout"])
 
-    def test_scaffold_executor_updates_full_iteration_configuration(self) -> None:
+    def test_adding_a_sprint_sends_every_existing_one_with_its_id(self) -> None:
         preserved = {
             "id": "ITER_10",
             "title": "Sprint 10",
             "start_date": "2026-08-17",
             "duration_days": 14,
             "completed": False,
+        }
+        finished = {
+            "id": "ITER_9",
+            "title": "Sprint 9",
+            "start_date": "2026-08-03",
+            "duration_days": 14,
+            "completed": True,
         }
         action = ScaffoldAction(
             "project.field.update_iterations",
@@ -737,6 +744,7 @@ class GitHubServiceTests(unittest.TestCase):
                             "completed": False,
                         },
                     ],
+                    "completed_iterations": [finished],
                 },
             },
             {
@@ -755,7 +763,18 @@ class GitHubServiceTests(unittest.TestCase):
                 "duration": 14,
                 "startDate": "2026-08-03",
                 "iterations": [
-                    {"title": "Sprint 10", "startDate": "2026-08-17", "duration": 14},
+                    {
+                        "id": "ITER_9",
+                        "title": "Sprint 9",
+                        "startDate": "2026-08-03",
+                        "duration": 14,
+                    },
+                    {
+                        "id": "ITER_10",
+                        "title": "Sprint 10",
+                        "startDate": "2026-08-17",
+                        "duration": 14,
+                    },
                     {"title": "Sprint 11", "startDate": "2026-08-31", "duration": 14},
                 ],
             },

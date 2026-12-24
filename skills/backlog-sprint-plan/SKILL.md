@@ -15,4 +15,4 @@ description: Build and optionally commit a capacity-bounded, dependency-safe spr
 
 When committed items are handed to agents, each pull request carries `Closes #N` for every kit-managed issue it completes, and never for a parent unless it completes the parent's acceptance criteria. `$backlog-prioritize` states the full rule.
 
-After a GitHub commit, refresh and re-plan to verify the current-sprint board and iteration assignments. Stop if the target is completed, ambiguous, overlapping, stale/gapped, missing metadata, or changed identity.
+After a GitHub commit, refresh and re-plan to verify the current-sprint board and iteration assignments. Stop if the target is completed, ambiguous, overlapping, gapped, missing metadata, or changed identity.
