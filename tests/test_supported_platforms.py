@@ -26,6 +26,14 @@ def _matrix_list(key: str) -> list[str]:
     return [entry.strip().strip("\"'") for entry in match.group(1).split(",")]
 
 
+def _macos_versions() -> list[str]:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    match = re.search(r"^( +)PYTHON_VERSIONS: \|\n((?:\1 +\S+\n)+)", text, re.MULTILINE)
+    if match is None:
+        raise AssertionError("test.yml has no PYTHON_VERSIONS list for macOS")
+    return match.group(2).split()
+
+
 class SupportedPlatformTests(unittest.TestCase):
     def test_ci_tests_exactly_the_classified_python_versions(self) -> None:
         project = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
@@ -36,6 +44,7 @@ class SupportedPlatformTests(unittest.TestCase):
             if classifier.startswith(prefix)
         ]
         self.assertEqual(sorted(_matrix_list("python")), sorted(classified))
+        self.assertEqual(sorted(_macos_versions()), sorted(classified))
 
     def test_lowest_classified_version_is_the_required_minimum(self) -> None:
         project = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]
@@ -48,8 +57,13 @@ class SupportedPlatformTests(unittest.TestCase):
     def test_ci_runs_on_linux_windows_and_macos(self) -> None:
         self.assertEqual(
             sorted(_matrix_list("os")),
-            ["macos-latest", "ubuntu-latest", "windows-latest"],
+            ["ubuntu-latest", "windows-latest"],
         )
+        text = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("runs-on: macos-latest", text)
+        # The one required check must wait for macOS and fail with it.
+        self.assertIn("needs: [suite, macos, release-contract]", text)
+        self.assertIn('test "$MACOS" = success', text)
 
 
 if __name__ == "__main__":
