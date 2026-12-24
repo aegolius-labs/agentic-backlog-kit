@@ -43,11 +43,12 @@ jobs:
       - name: Check token and byte budgets
         run: python scripts/benchmark.py --check
 
-  # GitHub's hosted macOS runners are scarce: a job that waits about 15 minutes
-  # for one is cancelled. One job for every version needs one runner, not four.
+  # GitHub's hosted arm64 macOS runners (macos-latest) are scarce, and a job that
+  # waits too long for one is cancelled. The kit is pure Python, so this uses the
+  # Intel runners, and one job for every version needs one runner, not four.
   macos:
-    name: suite (macos-latest)
-    runs-on: macos-latest
+    name: suite (macos-26-intel)
+    runs-on: macos-26-intel
     env:
       PYTHON_VERSIONS: |
         3.11

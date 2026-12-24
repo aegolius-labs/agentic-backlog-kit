@@ -60,7 +60,7 @@ class SupportedPlatformTests(unittest.TestCase):
             ["ubuntu-latest", "windows-latest"],
         )
         text = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("runs-on: macos-latest", text)
+        self.assertIn("runs-on: macos-", text)
         # The one required check must wait for macOS and fail with it.
         self.assertIn("needs: [suite, macos, release-contract]", text)
         self.assertIn('test "$MACOS" = success', text)
