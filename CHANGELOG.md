@@ -47,6 +47,33 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- A sync that stopped after adding a card but before setting its Status is now
+  finished by the next one. Before, the card stayed in "No Status" and every
+  later sync reported convergence. The kit writes Status last, and a card with
+  none gets the manifest's.
+- The sprint skill moves items GitHub already tracks with `--transition-sprint`
+  and `--transition`. It used to patch the manifest, which plans nothing for
+  tracked items, so a committed sprint never reached GitHub.
+- On Windows, answers from `gh` are read as UTF-8. They were read in the
+  system's code page, which corrupted accented titles. JSON output is escaped
+  when the console or pipe cannot hold it, instead of failing.
+- Items added by several commands at once are no longer lost. A command compared
+  the manifest with a version it had not read, so a change saved in between was
+  overwritten; it is now refused and can be run again.
+- An item added while `import-apply` runs is kept. The adoption used to save the
+  manifest it had read before it started. An interrupted adoption now names
+  `import-reconcile` as its repair.
+- Common first-run mistakes get a message instead of a Python traceback: no `gh`
+  and no token, a missing or malformed input file, an unknown item in `show`, a
+  leftover manifest lock, and a Python older than 3.11. Files saved as UTF-16 or
+  with a byte-order mark by Windows PowerShell are read.
+- `item-add` names every missing field at once. A failed read is no longer
+  explained as a refused write. `init` and `init-plan` refuse an owner inside
+  `--repository`, and `prioritize` refuses a `--limit` below 1.
+- Two issues with the same marker, which GitHub's "Duplicate issue" produces,
+  are reported by number with the way to fix them. Kit comments pasted into an
+  item's text no longer cause an update on every sync. A title or body longer
+  than GitHub accepts is refused while planning.
 - `observe` and usage evidence no longer report version `0.2.0` from a checkout
   or a plugin install, which named an old release. A copy that was not built by
   a release now reports `source+COMMIT`, or `source` when the commit is unknown.

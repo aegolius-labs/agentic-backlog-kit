@@ -27,13 +27,18 @@ true - local intent does not get to overwrite an observation.
 already tracks in the Project. If someone moves a card to `In Progress`, the
 next sync leaves it there.
 
-Two cases still write operational fields:
+Three cases still write operational fields:
 
 - **A new item.** The first time an item is projected, it carries the
   manifest's `status` and `sprint`. There is no remote observation to defer to
   yet.
 - **An item not yet in the Project.** Same reasoning: adding it to the Project
   is its first projection.
+- **A card with no Status.** The first projection never finished: a sync stopped
+  partway, or something else added the card. The next plan writes the manifest's
+  `status`, and its `sprint` when the card has none. The kit writes Status last,
+  so a card that has one also has its other fields. A closed issue is left alone
+  unless the manifest says it is done.
 
 ## Moving operational state deliberately
 

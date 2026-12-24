@@ -22,6 +22,20 @@ TYPE_PREFIXES = {
 }
 
 
+# Named together, so a first item is not corrected one rejected field at a time.
+REQUIRED_DRAFT_FIELDS = (
+    "title",
+    "type",
+    "description",
+    "acceptance_criteria",
+    "impact",
+    "effort",
+    "business_value",
+    "enabler_value",
+    "status",
+)
+
+
 class StaleManifestError(RuntimeError):
     pass
 
@@ -37,7 +51,10 @@ def file_sha256(path: str | Path) -> str:
 def _next_id(data: dict[str, Any], item_type: str) -> str:
     prefix = TYPE_PREFIXES.get(item_type)
     if not prefix:
-        raise ManifestError(f"Cannot generate an id for unknown item type '{item_type}'")
+        raise ManifestError(
+            f"Cannot generate an id for unknown item type '{item_type}'. Use one of: "
+            f"{', '.join(TYPE_PREFIXES)}; for any other type, set the item's id"
+        )
     pattern = re.compile(rf"^{re.escape(prefix)}-(\d+)$")
     sequence = 0
     for item in data["items"]:
@@ -54,6 +71,9 @@ def add_item(
     if not isinstance(draft, dict):
         raise ManifestError("New backlog item must be an object")
     candidate = deepcopy(draft)
+    missing = [name for name in REQUIRED_DRAFT_FIELDS if name not in candidate]
+    if missing:
+        raise ManifestError(f"New backlog item is missing: {', '.join(missing)}")
     item_id = candidate.get("id") or _next_id(data, candidate.get("type"))
     candidate["id"] = item_id
     data["items"].append(candidate)
@@ -108,13 +128,17 @@ def save_manifest(
     try:
         lock_fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError as exc:
-        raise StaleManifestError(f"Manifest is already being updated: {lock_path}") from exc
+        raise StaleManifestError(
+            f"Manifest is already being updated: {lock_path}. If no other command is "
+            "running, an interrupted one left this file: delete it and try again"
+        ) from exc
     try:
         os.close(lock_fd)
         current_hash = file_sha256(target) if target.exists() else None
         if current_hash != expected_sha256:
             raise StaleManifestError(
-                f"Manifest changed: expected {expected_sha256}, found {current_hash}"
+                f"Manifest changed: expected {expected_sha256}, found {current_hash}. "
+                "Nothing was saved; run the command again"
             )
         content = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
         temporary_name: str | None = None

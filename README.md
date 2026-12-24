@@ -173,6 +173,17 @@ python scripts/backlog.py sprint-plan `
   --snapshot .agentic-backlog/cache/scaffold.json
 ```
 
+`sprint-plan` writes nothing. Commit its items with a sync plan that moves them,
+one pair of flags per item; GitHub owns Status and Sprint once it tracks an
+item, so editing them in the manifest plans nothing:
+
+```powershell
+python scripts/backlog.py sync-plan `
+  --transition-sprint STORY-0001="Sprint 4" `
+  --transition STORY-0001=Planned `
+  --output .agentic-backlog/cache/sync-plan.json
+```
+
 Iteration updates preserve the observed active schedule and require a post-apply refresh to verify GitHub-owned IDs before work can be assigned. Completed, overlapping, duplicate, stale/gapped, or ambiguous targets fail before mutation.
 
 Use the same workflow for issues and Project items:

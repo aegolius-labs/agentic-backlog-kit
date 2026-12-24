@@ -31,6 +31,12 @@ python <plugin-root>/scripts/backlog.py iteration-apply --plan .agentic-backlog/
 python <plugin-root>/scripts/backlog.py sprint-plan --snapshot .agentic-backlog/cache/scaffold.json --sprint @next --as-of YYYY-MM-DD --capacity N
 ```
 
-Committing a ready plan means updating only selected items with the resolved exact GitHub iteration title and `status: Planned`, validating the manifest, then using a reviewed sync plan. Sprint planning itself never mutates GitHub.
+Committing a ready plan means moving only the selected items, with one reviewed sync plan:
+
+```text
+python <plugin-root>/scripts/backlog.py sync-plan --name commit-sprint-4 --transition-sprint ID="Sprint 4" --transition ID=Planned --output .agentic-backlog/cache/sync-plan.json
+```
+
+Repeat both flags for each selected item. GitHub owns Status and Sprint once it tracks an item, so changing them in the manifest plans nothing. An item GitHub does not track yet rejects a transition: set its `sprint` and `status` in the manifest, and the sync that creates it writes both. Sprint planning itself never mutates GitHub.
 
 API contract: [GitHub Projects GraphQL reference](https://docs.github.com/en/graphql/reference/projects).

@@ -38,5 +38,11 @@ Optional source reference:
 
 - `source` names the record a producer handed the item over from, such as `agentic-qa-kit:session=S;finding=F`. It is unique across the manifest, so `item-add` refuses a second item for the same record. Keep it as the producer wrote it, and never set one yourself.
 
+A complete add payload:
+
+```json
+{"title": "Users can reset their password", "type": "Story", "parent": "FEAT-0001", "depends_on": [], "description": "A user who forgot their password can set a new one.", "acceptance_criteria": ["A reset link is emailed"], "impact": 5, "effort": 2, "business_value": 5, "enabler_value": 1, "status": "Ready", "maturity": "ready"}
+```
+
 An add payload contains every item field except `id`, which may be omitted for deterministic generation, and the optional `guid`, `source` and `framework_score`. An update payload contains only changed fields and cannot change `id`.
 

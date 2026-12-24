@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import codecs
 import json
 import re
 from collections.abc import Iterator
@@ -497,17 +498,45 @@ def validate_manifest(data: dict[str, Any]) -> dict[str, Any]:
     return root
 
 
-def load_manifest(path: str | Path) -> dict[str, Any]:
-    manifest_path = Path(path)
+def read_json_file(path: str | Path, label: str) -> Any:
+    """Read one JSON file a person or an agent saved, or say what is wrong with it.
+
+    Windows PowerShell 5.1 saves redirected text as UTF-16 and its "utf8" with
+    a byte-order mark, so a marked file is read by its mark instead of refused.
+    """
+
+    file_path = Path(path)
     try:
-        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        raw = file_path.read_bytes()
     except FileNotFoundError as exc:
-        raise ManifestError(f"Manifest not found: {manifest_path}") from exc
+        raise ManifestError(f"{label} not found: {file_path}") from exc
+    except OSError as exc:
+        raise ManifestError(
+            f"{label} cannot be read: {file_path}: {exc.strerror or exc}"
+        ) from exc
+    marked = raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    try:
+        text = raw.decode("utf-16" if marked else "utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ManifestError(
+            f"{label} is not UTF-8 text: {file_path}. Save it as UTF-8 and try again"
+        ) from exc
+    try:
+        return json.loads(text)
     except json.JSONDecodeError as exc:
         raise ManifestError(
-            f"Manifest is invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"
+            f"{label} is invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"
         ) from exc
-    return validate_manifest(data)
+
+
+def load_manifest(path: str | Path) -> dict[str, Any]:
+    if not Path(path).exists():
+        raise ManifestError(
+            f"Manifest not found: {Path(path)}. Run this from the root of the "
+            "repository's clone. If the repository has no manifest yet, create one "
+            "with init-plan and init-apply"
+        )
+    return validate_manifest(read_json_file(path, "Manifest"))
 
 
 def default_manifest(owner: str, repository: str, project_number: int) -> dict[str, Any]:

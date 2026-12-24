@@ -34,6 +34,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from .manifest import read_json_file
+
 CACHE_VERSION = 1
 DEFAULT_CACHE_PATH = Path(".agentic-backlog/cache/observed-snapshot.json")
 DEFAULT_MAX_AGE_SECONDS = 300
@@ -244,7 +246,7 @@ def resolve_snapshot(
         )
 
     if snapshot_path:
-        snapshot = json.loads(Path(snapshot_path).read_text(encoding="utf-8"))
+        snapshot = read_json_file(snapshot_path, "Snapshot file")
         return SnapshotResolution(snapshot, {"source": "explicit"})
 
     if offline:
