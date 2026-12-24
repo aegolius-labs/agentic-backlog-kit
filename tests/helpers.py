@@ -108,6 +108,15 @@ def relationship_data(
     }
 
 
+def is_workflow_query(query: str) -> bool:
+    return "query ProjectWorkflows" in query
+
+
+def workflow_data(*workflows: tuple[str, bool]) -> dict:
+    nodes = [{"name": name, "enabled": enabled} for name, enabled in workflows]
+    return {"owner": {"projectV2": {"workflows": {"nodes": nodes}}}}
+
+
 def is_membership_query(query: str) -> bool:
     return "query ProjectMembership" in query
 

@@ -8,6 +8,12 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Added
 
+- A sync plan says when moving an item to a done Status will also close its
+  issue. A Project's built-in "Auto-close issue" workflow does that, and it
+  appeared in neither the plan nor the receipt. `issue_closures` lists each
+  issue as `expected`, or as `possible` when the kit cannot read or recognize
+  the Project's workflows. The snapshot carries `project_workflows`, which
+  costs one more request per read.
 - Every plan has a unique, human-readable name, and its receipt shares it
   (R39). `init-plan`, `import-plan`, `sync-plan`, `scaffold-plan` and
   `iteration-plan` take `--name`; without it the engine names the plan from the
