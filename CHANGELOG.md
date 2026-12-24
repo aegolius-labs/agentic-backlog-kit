@@ -41,6 +41,9 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- `observe` and usage evidence no longer report version `0.2.0` from a checkout
+  or a plugin install, which named an old release. A copy that was not built by
+  a release now reports `source+COMMIT`, or `source` when the commit is unknown.
 - A plan that was never applied can be revised in place: planning again with the
   same `--name` and `--output` is no longer refused (R39).
 - An apply no longer overwrites an earlier receipt (R39). The default path was

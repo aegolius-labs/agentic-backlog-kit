@@ -80,6 +80,9 @@ Field notes:
 - **`url`** and **`closed_at`** are included only when the snapshot already
   carries them; `observe` never makes an additional GitHub call to fill in a
   missing one.
+- **`source.version`** is the release version in a built copy, and
+  `source+COMMIT` or `source` in a checkout or plugin install, which no release
+  has stamped.
 - **`digest`** is a `sha256:` hash of the canonical JSON of every other field.
   It lets a consumer detect that two exports actually differ without diffing
   every item by hand.

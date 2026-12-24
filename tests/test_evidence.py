@@ -15,8 +15,8 @@ import json
 import re
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from agentic_backlog_kit import __version__
 from agentic_backlog_kit.evidence import CONTRACT, CONTRACT_VERSION, observed_state
 from agentic_backlog_kit.execution import state_fingerprint
 
@@ -106,19 +106,15 @@ class PinnedFixtureTests(unittest.TestCase):
     def test_regenerating_from_the_synthetic_snapshot_matches_the_fixture(self) -> None:
         fixture = _fixture()
 
-        document = observed_state(
-            _seam_a_manifest(),
-            _seam_a_snapshot(),
-            "2026-09-28T12:00:00Z",
-            "gh",
-        )
+        with patch("agentic_backlog_kit.evidence.kit_version", return_value="0.2.0"):
+            document = observed_state(
+                _seam_a_manifest(),
+                _seam_a_snapshot(),
+                "2026-09-28T12:00:00Z",
+                "gh",
+            )
 
         self.assertEqual(fixture, document)
-
-    def test_the_fixture_carries_the_current_package_version(self) -> None:
-        # A version bump must regenerate this fixture deliberately, not drift
-        # silently: this test fails loudly the moment the two disagree.
-        self.assertEqual(__version__, _fixture()["source"]["version"])
 
     def test_the_fixture_reuses_the_seam_a_identity(self) -> None:
         fixture = _fixture()
