@@ -284,6 +284,16 @@ class SimulatedGitHub:
                     "projectV2": {"items": {"nodes": nodes, "pageInfo": page_info}}
                 }
             }
+        if "query ProjectWorkflows" in query:
+            return {
+                "owner": {
+                    "projectV2": {
+                        "workflows": {
+                            "nodes": [{"name": "Auto-close issue", "enabled": True}]
+                        }
+                    }
+                }
+            }
         if "query ProjectItems($project" in query:
             items, page_info = self._page(variables.get("cursor"))
             nodes = [{"id": item["id"], "content": {"id": item["content"]}} for item in items]

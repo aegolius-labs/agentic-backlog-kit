@@ -365,6 +365,44 @@ class GitHubSnapshotReader:
                     break
         return fields
 
+    def _project_workflows(self) -> list[dict[str, Any]] | None:
+        """Read which built-in Project workflows are on, or None if unreadable.
+
+        One of them closes issues, so a plan needs it to say what a Status
+        change will do. It is only a warning's input: a token or server that
+        cannot read it must not stop the sync.
+        """
+
+        try:
+            data = self.transport.graphql(
+                """
+                query ProjectWorkflows($owner: String!, $number: Int!) {
+                  owner: repositoryOwner(login: $owner) {
+                    ... on ProjectV2Owner {
+                      projectV2(number: $number) {
+                        workflows(first: 100) { nodes { name enabled } }
+                      }
+                    }
+                  }
+                }
+                """,
+                {"owner": self.owner, "number": self.project_number},
+            )
+        except GitHubApiError:
+            return None
+        project = (data.get("owner") or {}).get("projectV2") or {}
+        nodes = (project.get("workflows") or {}).get("nodes")
+        if not isinstance(nodes, list):
+            return None
+        return sorted(
+            (
+                {"name": str(node["name"]), "enabled": bool(node.get("enabled"))}
+                for node in nodes
+                if node and node.get("name")
+            ),
+            key=lambda workflow: (workflow["name"], workflow["enabled"]),
+        )
+
     def _membership_from_issues(
         self, node_ids: Iterable[str]
     ) -> dict[str, dict[str, Any]]:
@@ -649,6 +687,7 @@ class GitHubSnapshotReader:
                 "project_number": self.project_number,
             },
             "issues": snapshot_issues,
+            "project_workflows": self._project_workflows(),
             # Free to report: the same listing already fetched every issue to
             # find the managed ones, so this costs no additional request. It
             # lets the observed-state evidence export (`abk observe`) report

@@ -226,6 +226,9 @@ and check these fields before you confirm anything:
   kit last wrote them. They are held, not overwritten. Accept the edit into the
   manifest, or pass `--overwrite-remote-edit ITEM_ID` to restore the manifest's
   version.
+- **`issue_closures`**: open issues the Project will or may close because the
+  plan moves them to a done Status. `closes` is `expected` when the Project's
+  "Auto-close issue" workflow is on, and `possible` when the kit cannot tell.
 - **`priority_only`**: `true` when the plan only refreshes Priority scores.
   Such a plan is pre-authorized and may be applied without `--confirm`.
 

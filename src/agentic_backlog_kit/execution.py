@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Callable
 
@@ -48,6 +48,9 @@ class ApplyReceipt:
     # The plan's human-readable name (R39). A label only: `plan_digest` is what
     # the confirmation approved.
     plan_name: str | None = None
+    # Issues the Project itself was going to, or might, close because of the
+    # plan, as the plan stated them. Not a record of what GitHub then did.
+    issue_closures: list[dict[str, Any]] = field(default_factory=list)
 
 
 Journal = Callable[[ApplyReceipt], Any]
@@ -66,6 +69,7 @@ def receipt(
     error: str | None = None,
     hint: str | None = None,
     authorization: str = "digest",
+    issue_closures: list[dict[str, Any]] | None = None,
 ) -> ApplyReceipt:
     updated_at = datetime.now(UTC).isoformat()
     return ApplyReceipt(
@@ -83,6 +87,7 @@ def receipt(
         error=error,
         hint=hint,
         authorization=authorization,
+        issue_closures=list(issue_closures or []),
     )
 
 _UNAVAILABLE_TYPE_KINDS = frozenset({"issue.create", "issue.update"})
