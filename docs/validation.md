@@ -637,3 +637,26 @@ over the higher-scoring reset story, "waiting on S-EMAIL".
 
 **Not covered:** a personal account with an existing Project, and Linux or
 macOS for this owner kind.
+
+## Pre-pilot walkthrough and QA session, 2026-12-24
+
+The quickstart and all six skills were read and followed as a new user would,
+at `d89a178`, and the riskiest paths were tested in an Agentic QA Kit session.
+GitHub was the in-memory simulator from `api_benchmark.py`; nothing was written
+to the live service.
+
+| Probe | At `d89a178` | With the fixes |
+| --- | --- | --- |
+| Stop a sync at each write, with and without GitHub carrying it out (72 cases), then sync again | 48 left a card without Status and reported convergence | 0 |
+| Six `item-add` commands at once, 15 rounds | 1 round lost or duplicated an item | 0 in two runs |
+| Commit a sprint as the sprint skill says, for tracked items | No actions planned | The skill uses transitions, which plan the move |
+| Copy a managed issue with "Duplicate issue" | Every plan refused, without saying which issues | Both issues and the fix are named |
+| Accented text through `gh` in the Windows code page | Corrupted | Read as UTF-8 |
+| CRLF bodies, moved cards, items removed from the manifest | Correct | Correct |
+
+`tests/test_interrupted_sync.py` and `tests/test_first_run_errors.py` keep these
+fixed.
+
+**Not covered:** the live service, interruptions of `init-apply` and
+`scaffold-apply`, and an agent following the skills. This was done by the kit's
+own maintainers, so it does not count toward the pilot (gate 12).

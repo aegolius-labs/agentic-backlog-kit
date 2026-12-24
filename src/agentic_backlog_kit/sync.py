@@ -294,17 +294,43 @@ def render_issue_body(item: dict[str, Any]) -> str:
     criteria = "\n".join(
         f"- [ ] {criterion}" for criterion in item["acceptance_criteria"]
     )
+    # Text pasted from a managed issue can carry the kit's own comments. Left
+    # as they are, they would be read back as this issue's markers.
+    description, criteria = (
+        text.replace(MARKER_PREFIX, "<!-- copied agentic-backlog-kit:")
+        for text in (item["description"], criteria)
+    )
     dependencies = ", ".join(item["depends_on"]) or "None"
     parent = item["parent"] or "None"
     return (
         f"{render_marker(item)}\n\n"
-        f"## Outcome\n\n{item['description']}\n\n"
+        f"## Outcome\n\n{description}\n\n"
         f"## Acceptance criteria\n\n{criteria or '- [ ] Define acceptance criteria'}\n\n"
         "## Backlog metadata\n\n"
         f"- Type: {item['type']}\n"
         f"- Parent: {parent}\n"
         f"- Depends on: {dependencies}\n"
     )
+
+
+# GitHub refuses anything longer, which would stop an apply partway through.
+MAX_TITLE_LENGTH = 256
+MAX_BODY_LENGTH = 65_536
+_WRITTEN_COMMENT_ROOM = 100
+
+
+def _require_githubs_limits(item: dict[str, Any], body: str) -> None:
+    if len(item["title"]) > MAX_TITLE_LENGTH:
+        raise ManifestError(
+            f"Item '{item['id']}' has a title of {len(item['title'])} characters; "
+            f"GitHub accepts at most {MAX_TITLE_LENGTH}"
+        )
+    if len(body) + _WRITTEN_COMMENT_ROOM > MAX_BODY_LENGTH:
+        raise ManifestError(
+            f"Item '{item['id']}' renders an issue body of {len(body)} characters; "
+            f"GitHub accepts at most {MAX_BODY_LENGTH}, including the kit's own "
+            "comments. Shorten its description or acceptance criteria"
+        )
 
 
 def extract_item_id(body: str | None) -> str | None:
@@ -431,7 +457,13 @@ def _normalize_remote(snapshot: dict[str, Any]) -> dict[str, dict[str, Any]]:
         if not item_id:
             continue
         if item_id in remote_by_id:
-            raise ManifestError(f"Remote snapshot contains duplicate ABK id '{item_id}'")
+            raise ManifestError(
+                f"Issues #{remote_by_id[item_id].get('number')} and "
+                f"#{issue.get('number')} both carry the kit's marker for '{item_id}'. "
+                "GitHub's \"Duplicate issue\" copies the marker with the body. Edit "
+                "the copy's body on GitHub, delete its first line (the "
+                f"'agentic-backlog-kit:id={item_id}' comment), and plan again"
+            )
         remote_by_id[item_id] = issue
     return remote_by_id
 
@@ -785,7 +817,11 @@ def _issue_closures(
     done = set(done_statuses)
     closures = []
     for action in actions:
-        if action.kind not in {"project.add_item", "project.transition"}:
+        if action.kind not in {
+            "project.add_item",
+            "project.set_fields",
+            "project.transition",
+        }:
             continue
         status = action.payload["fields"].get("Status")
         remote = remote_by_id.get(action.item_id)
@@ -883,6 +919,8 @@ def build_sync_plan(
         item = local_by_id[item_id]
         remote = remote_by_id.get(item_id)
         desired_body = render_issue_body(item)
+        if manage_body or remote is None:
+            _require_githubs_limits(item, desired_body)
         desired_fields = _desired_fields(
             item, score_by_id[item_id], sprint_field=sprint_field
         )
@@ -972,7 +1010,30 @@ def build_sync_plan(
                 )
             else:
                 current_fields = remote.get("project_fields") or {}
-                planning_fields, _ = _split_operational(desired_fields, sprint_field)
+                planning_fields, operational_fields = _split_operational(
+                    desired_fields, sprint_field
+                )
+                requested = requested_transitions.get(item_id)
+                if (
+                    not current_fields.get("Status")
+                    and item_id not in completed_parents
+                    and (
+                        remote.get("state") != "closed"
+                        or item["status"] in data["workflow"]["done_statuses"]
+                    )
+                ):
+                    # No Status means nothing has been observed yet: the add was
+                    # interrupted, or something else added the card. The first
+                    # projection is finished here, or the card would stay in "No
+                    # Status" while every later sync called it converged.
+                    planning_fields.update(
+                        {
+                            name: value
+                            for name, value in operational_fields.items()
+                            if not current_fields.get(name)
+                            and name not in (requested or {})
+                        }
+                    )
                 changed_fields = {
                     name: value
                     for name, value in planning_fields.items()
@@ -988,7 +1049,6 @@ def build_sync_plan(
                         )
                     )
 
-                requested = requested_transitions.get(item_id)
                 if requested:
                     changed_operational = {
                         name: value

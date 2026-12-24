@@ -49,8 +49,8 @@ The commands below are what those skills run. You can run them yourself to see
 each plan before your agent applies it. They are written as `abk`, which is
 shorthand, not an installed command: type `python <kit>/scripts/backlog.py` in
 its place, where `<kit>` is the plugin's install folder or your clone of this
-repository. Each command is on one line, so it pastes the same into bash, zsh
-and PowerShell.
+repository. Use `python3` where there is no `python`, as on most Macs. Each
+command is on one line, so it pastes the same into bash, zsh and PowerShell.
 
 ## 2. Create the manifest and the Project
 
@@ -261,7 +261,12 @@ A first sync is converged when a fresh `abk sync-plan` reports `"actions": 0`.
 - `abk next --explain 5` names the next executable item and why it passed over
   the higher-ranked ones.
 - `abk sprint-plan --capacity N --sprint @next --snapshot ...` packs a sprint.
-  See the README.
+  See the README. It writes nothing. To put its items in the sprint, plan a
+  sync that moves them, then confirm and apply it as above:
+  `abk sync-plan --transition-sprint S-EMAIL="Sprint 1" --transition S-EMAIL=Planned --output .agentic-backlog/cache/sync-plan.json`.
+- Move a card on the board, or with `--transition ID=STATUS`. GitHub owns Status
+  and Sprint once an item is there, so editing them in the manifest changes
+  nothing on GitHub.
 - When a pull request completes a kit-managed issue, put `Closes #N` in its
   body. GitHub closes the issue on merge, and a Project with its built-in
   "Item closed" workflow enabled marks it Done.

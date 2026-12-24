@@ -63,6 +63,10 @@ def _cli_error_status(method: str, path: str, message: str) -> int | None:
     return None
 
 
+class GitHubAccessError(RuntimeError):
+    """No usable route to GitHub: neither `gh` nor a token is available."""
+
+
 class GitHubApiError(RuntimeError):
     def __init__(
         self,
@@ -340,7 +344,9 @@ class GitHubCliTransport:
         result = subprocess.run(
             command,
             input=stdin,
-            text=True,
+            # GitHub answers in UTF-8. Without this, Windows decodes the answer
+            # with its legacy code page and corrupts every accented title.
+            encoding="utf-8",
             capture_output=True,
             check=False,
         )
@@ -1013,7 +1019,9 @@ class GitHubService:
         self, project_item_id: str, fields: dict[str, Any]
     ) -> None:
         project_id, metadata = self._load_project()
-        for name in sorted(fields):
+        # Status goes last: a card that has one also has every other field, so
+        # the next plan can tell a finished write from an interrupted one.
+        for name in sorted(fields, key=lambda name: (name == "Status", name)):
             if name not in metadata:
                 raise GitHubApiError(422, f"Project field '{name}' does not exist")
             field = metadata[name]

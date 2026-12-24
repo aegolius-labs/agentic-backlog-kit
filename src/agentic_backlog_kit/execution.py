@@ -145,6 +145,38 @@ def failure_hint(kind: str, payload: dict[str, Any], error: BaseException) -> st
     return None
 
 
+_ABSENT = ("could not resolve to a", "not found")
+
+
+def read_failure_hint(error: BaseException) -> str | None:
+    """Name the likely cause of a failure that happened before any write."""
+
+    status = getattr(error, "status", None)
+    if status is None:
+        return None
+    message = str(getattr(error, "message", error)).lower()
+
+    if status == 429 or "rate limit" in message:
+        return "GitHub rate-limited this read. Nothing was written; try again later."
+    if status == 401 or "bad credentials" in message:
+        return (
+            "GitHub rejected the credentials. Run `gh auth login`, or replace the "
+            "token in GH_TOKEN or GITHUB_TOKEN."
+        )
+    if status == 403 or "not accessible" in message or "scope" in message:
+        return (
+            "Nothing was written. The credentials cannot read this repository or its "
+            "owner's Projects: they need the 'repo' and 'project' scopes. With gh, "
+            "run `gh auth refresh -s project`."
+        )
+    if status == 404 or any(text in message for text in _ABSENT):
+        return (
+            "GitHub has no such owner, repository or Project, or these credentials "
+            "cannot see it. Check the names, and which account is signed in."
+        )
+    return None
+
+
 def describe_failure(
     action: dict[str, Any], error: BaseException, hint: str | None = None
 ) -> str:

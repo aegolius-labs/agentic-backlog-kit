@@ -23,7 +23,7 @@ from .capabilities import (
     require_capabilities,
 )
 from .evidence import observed_state
-from .execution import failure_hint
+from .execution import failure_hint, read_failure_hint
 from .freshness import (
     DEFAULT_CACHE_PATH,
     DEFAULT_MAX_AGE_SECONDS,
@@ -44,6 +44,7 @@ from .importing import (
     reconcile_orphans,
 )
 from .github import (
+    GitHubAccessError,
     GitHubApiError,
     GitHubCliTransport,
     GitHubHttpTransport,
@@ -51,7 +52,12 @@ from .github import (
     GitHubScaffoldExecutor,
     GitHubService,
 )
-from .manifest import ManifestError, default_manifest, load_manifest
+from .manifest import (
+    ManifestError,
+    default_manifest,
+    load_manifest,
+    read_json_file,
+)
 from . import usage
 from .usage import UsageError, record_event
 from .iterations import (
@@ -61,7 +67,13 @@ from .iterations import (
     iteration_plan_from_dict,
     verify_iteration_apply,
 )
-from .mutations import add_item, file_sha256, save_manifest, update_item
+from .mutations import (
+    StaleManifestError,
+    add_item,
+    file_sha256,
+    save_manifest,
+    update_item,
+)
 from .naming import ReceiptFile, name_plan, plan_name
 from .priority import explain_next, prioritize, select_next
 from .schedule import (
@@ -117,18 +129,51 @@ def _write_json(path: Path, data: dict[str, Any], *, force: bool = True) -> None
 
 
 def _print_json(data: Any) -> None:
-    print(json.dumps(data, indent=2, ensure_ascii=False))
+    # A Windows pipe uses a legacy code page that cannot hold every title. Its
+    # readers get escaped JSON, which means the same and survives any encoding.
+    encoding = (getattr(sys.stdout, "encoding", None) or "utf-8").lower()
+    unicode_safe = encoding.replace("_", "-") in {"utf-8", "utf8"}
+    print(json.dumps(data, indent=2, ensure_ascii=not unicode_safe))
+
+
+def _print_text(text: str) -> None:
+    """Print text for a person; UTF-8 when the stream's own encoding can't hold it."""
+
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    try:
+        text.encode(encoding)
+    except UnicodeEncodeError:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+    print(text)
+
+
+def _count(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return number
+
+
+def _require_bare_repository(owner: str, repository: str) -> None:
+    if "/" in owner or "/" in repository:
+        raise ManifestError(
+            "--owner and --repository are separate names: for github.com/acme/app "
+            "pass --owner acme --repository app"
+        )
 
 
 def _transport(backend: str):
     gh_path = shutil.which("gh")
     if backend == "gh" or (backend == "auto" and gh_path):
         if not gh_path:
-            raise RuntimeError("GitHub CLI backend requested but 'gh' is not installed")
+            raise GitHubAccessError(
+                "GitHub CLI backend requested but 'gh' is not installed"
+            )
         return GitHubCliTransport(gh_path)
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if not token:
-        raise RuntimeError(
+        raise GitHubAccessError(
             "Direct GitHub API access requires GH_TOKEN or GITHUB_TOKEN; "
             "alternatively install and authenticate GitHub CLI"
         )
@@ -137,7 +182,7 @@ def _transport(backend: str):
 
 def _read_snapshot(path: str | None, manifest: dict[str, Any], backend: str) -> dict[str, Any]:
     if path:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
+        return read_json_file(path, "Snapshot file")
     github = manifest["github"]
     return GitHubSnapshotReader(
         _transport(backend),
@@ -205,7 +250,7 @@ def _parser() -> argparse.ArgumentParser:
 
     priority = commands.add_parser("prioritize", help="Compute concise priority order")
     priority.add_argument("--manifest", default=DEFAULT_MANIFEST)
-    priority.add_argument("--limit", type=int, default=20)
+    priority.add_argument("--limit", type=_count, default=20)
     priority.add_argument(
         "--include-completed",
         action="store_true",
@@ -693,6 +738,8 @@ def _main(args: argparse.Namespace) -> int:
         return _dispatch(args)
     except (
         ManifestError,
+        StaleManifestError,
+        GitHubAccessError,
         GitHubApiError,
         ApplyAuthorizationError,
         BootstrapAuthorizationError,
@@ -715,14 +762,14 @@ def _main(args: argparse.Namespace) -> int:
         if isinstance(error, FileExistsError):
             hint = "Keep the existing file, or pass --force to replace it."
         else:
-            hint = failure_hint(
-                getattr(args, "command", "") or "",
-                {},
-                error,
-            )
+            # Until a receipt starts, nothing was written, so a failure is a
+            # failed read whichever command it stopped.
+            cause = error.__cause__ if isinstance(error, FreshnessError) else error
+            hint = read_failure_hint(cause) if cause is not None else None
         # Only a receipt this command started describes this failure.
         receipt_file = getattr(args, "_receipt_file", None)
         if receipt_file is not None and receipt_file.started:
+            hint = failure_hint(getattr(args, "command", "") or "", {}, error)
             try:
                 recorded = json.loads(receipt_file.path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):  # pragma: no cover - unreadable
@@ -735,6 +782,14 @@ def _main(args: argparse.Namespace) -> int:
                 if recorded.get("failed_action"):
                     failure["failed_action"] = recorded["failed_action"]
                 hint = recorded.get("hint") or hint
+            if getattr(args, "command", "") == "import-apply":
+                # Marked on GitHub but not in the manifest yet: planning again
+                # would skip these issues, and only reconciling records them.
+                recovery = (
+                    "Run import-reconcile to record the issues already marked on "
+                    "GitHub, then plan the rest again."
+                )
+                hint = f"{hint} {recovery}" if hint else recovery
         if hint:
             failure["hint"] = hint
         print(json.dumps(failure, indent=2, sort_keys=True), file=sys.stderr)
@@ -747,6 +802,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         return _usage(args)
 
     if args.command == "init":
+        _require_bare_repository(args.owner, args.repository)
         path = Path(args.manifest)
         data = default_manifest(args.owner, args.repository, args.project_number)
         _write_json(path, data, force=args.force)
@@ -754,8 +810,9 @@ def _dispatch(args: argparse.Namespace) -> int:
         return 0
 
     if args.command == "init-plan":
+        _require_bare_repository(args.owner, args.repository)
         if args.snapshot:
-            discovery = json.loads(Path(args.snapshot).read_text(encoding="utf-8"))
+            discovery = read_json_file(args.snapshot, "Snapshot file")
         else:
             discovery = GitHubProjectDiscoveryReader(
                 _transport(args.backend),
@@ -795,7 +852,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             raise FileExistsError(
                 f"Refusing to overwrite: {manifest_path} already exists"
             )
-        raw_plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+        raw_plan = read_json_file(args.plan, "Plan file")
         plan = bootstrap_plan_from_dict(raw_plan)
         receipt_file = _receipt_file("init", raw_plan, args)
         transport = _transport(args.backend)
@@ -857,6 +914,10 @@ def _dispatch(args: argparse.Namespace) -> int:
         )
         return 0
 
+    # Hashed before it is read: a save compares against the version this command
+    # worked from, so an edit made in the meantime is never overwritten.
+    manifest_path = Path(args.manifest)
+    loaded_sha256 = file_sha256(manifest_path) if manifest_path.is_file() else None
     manifest = load_manifest(args.manifest)
     if args.command == "capabilities":
         report = inspect_route(_transport(args.backend), sorted(ACTION_CAPABILITIES))
@@ -960,13 +1021,13 @@ def _dispatch(args: argparse.Namespace) -> int:
                 }
             )
         else:
-            print(rendered)
+            _print_text(rendered)
         return 0
     if args.command == "sprint-plan":
         project_snapshot = None
         if args.sprint:
             if args.snapshot:
-                project_snapshot = json.loads(Path(args.snapshot).read_text(encoding="utf-8"))
+                project_snapshot = read_json_file(args.snapshot, "Snapshot file")
             else:
                 github = manifest["github"]
                 project_snapshot = GitHubScaffoldSnapshotReader(
@@ -1001,7 +1062,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             None,
         )
         if item is None:
-            raise KeyError(f"Backlog item '{args.item_id}' was not found")
+            raise ManifestError(f"Backlog item '{args.item_id}' was not found")
         score = next(entry for entry in prioritize(manifest) if entry.id == args.item_id)
         _print_json({"item": item, "scores": asdict(score)})
         return 0
@@ -1020,15 +1081,15 @@ def _dispatch(args: argparse.Namespace) -> int:
         )
         return 0
     if args.command in {"item-add", "item-update"}:
-        path = Path(args.manifest)
-        expected = file_sha256(path)
-        payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
+        payload = read_json_file(args.input, "Item file")
         if args.command == "item-add":
             updated, item_id = add_item(manifest, payload)
         else:
             item_id = args.item_id
             updated = update_item(manifest, item_id, payload)
-        result_hash = save_manifest(path, updated, expected_sha256=expected)
+        result_hash = save_manifest(
+            manifest_path, updated, expected_sha256=loaded_sha256
+        )
         _print_json({"item_id": item_id, "manifest_sha256": result_hash})
         return 0
     if args.command == "snapshot":
@@ -1086,9 +1147,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         )
         if args.command == "import-plan":
             if args.snapshot:
-                unmanaged = json.loads(
-                    Path(args.snapshot).read_text(encoding="utf-8")
-                )
+                unmanaged = read_json_file(args.snapshot, "Snapshot file")
             else:
                 unmanaged = reader.read_unmanaged(
                     with_relationships=args.infer_relationships
@@ -1139,7 +1198,7 @@ def _dispatch(args: argparse.Namespace) -> int:
                 save_manifest(
                     Path(args.manifest),
                     merged,
-                    expected_sha256=file_sha256(Path(args.manifest)),
+                    expected_sha256=loaded_sha256,
                 )
             _print_json(
                 {
@@ -1150,7 +1209,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             )
             return 0
 
-        raw_plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+        raw_plan = read_json_file(args.plan, "Plan file")
         plan = import_plan_from_dict(raw_plan)
         receipt_file = _receipt_file("import", raw_plan, args)
         fresh_manifest = load_manifest(args.manifest)
@@ -1178,12 +1237,11 @@ def _dispatch(args: argparse.Namespace) -> int:
             unmanaged_issues=unmanaged,
             journal=receipt_file.write,
         )
-        merged = merge_imported_items(fresh_manifest, plan.items)
-        save_manifest(
-            Path(args.manifest),
-            merged,
-            expected_sha256=file_sha256(Path(args.manifest)),
-        )
+        # Marking issues takes a while, and another command may have added items
+        # meanwhile. The adopted items join the manifest as it is now.
+        current_sha256 = file_sha256(manifest_path)
+        merged = merge_imported_items(load_manifest(manifest_path), plan.items)
+        save_manifest(manifest_path, merged, expected_sha256=current_sha256)
         _print_json(
             {
                 **asdict(applied),
@@ -1226,7 +1284,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             _print_json(payload)
         return 0
     if args.command == "sync-apply":
-        raw_plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+        raw_plan = read_json_file(args.plan, "Plan file")
         plan = sync_plan_from_dict(raw_plan)
         receipt_file = _receipt_file("sync", raw_plan, args)
         fresh_manifest = load_manifest(args.manifest)
@@ -1269,7 +1327,7 @@ def _dispatch(args: argparse.Namespace) -> int:
     if args.command in {"scaffold-snapshot", "scaffold-plan"}:
         github = manifest["github"]
         if args.command == "scaffold-plan" and args.snapshot:
-            snapshot = json.loads(Path(args.snapshot).read_text(encoding="utf-8"))
+            snapshot = read_json_file(args.snapshot, "Snapshot file")
         else:
             snapshot = GitHubScaffoldSnapshotReader(
                 _transport(args.backend),
@@ -1306,7 +1364,7 @@ def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "iteration-plan":
         github = manifest["github"]
         if args.snapshot:
-            snapshot = json.loads(Path(args.snapshot).read_text(encoding="utf-8"))
+            snapshot = read_json_file(args.snapshot, "Snapshot file")
         else:
             snapshot = GitHubScaffoldSnapshotReader(
                 _transport(args.backend),
@@ -1337,7 +1395,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             _print_json(payload)
         return 0
     if args.command == "iteration-apply":
-        raw_plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+        raw_plan = read_json_file(args.plan, "Plan file")
         plan = iteration_plan_from_dict(raw_plan)
         receipt_file = _receipt_file("iteration", raw_plan, args)
         fresh_manifest = load_manifest(args.manifest)
@@ -1382,7 +1440,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         )
         return 0
     if args.command == "scaffold-apply":
-        raw_plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+        raw_plan = read_json_file(args.plan, "Plan file")
         plan = scaffold_plan_from_dict(raw_plan)
         receipt_file = _receipt_file("scaffold", raw_plan, args)
         fresh_manifest = load_manifest(args.manifest)
