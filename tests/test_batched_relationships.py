@@ -12,10 +12,12 @@ from agentic_backlog_kit.snapshot import RELATIONSHIP_BATCH_SIZE, GitHubSnapshot
 from tests.helpers import (
     is_membership_query,
     is_relationship_query,
+    is_workflow_query,
     item,
     manifest,
     membership_data,
     relationship_data,
+    workflow_data,
 )
 
 
@@ -95,6 +97,8 @@ class CountingTransport:
                     }
                 }
             }
+        if is_workflow_query(query):
+            return workflow_data()
         if "query ProjectItems" in query:
             return EMPTY_PROJECT
         if is_membership_query(query):

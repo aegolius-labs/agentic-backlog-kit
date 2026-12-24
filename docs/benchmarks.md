@@ -130,13 +130,14 @@ Each cell is total calls (REST + GraphQL):
 
 | Phase | 100 issues | 1,000 issues | 5,000 issues |
 | --- | ---: | ---: | ---: |
-| `snapshot` | 5 (2 + 3) | 41 (11 + 30) | 201 (51 + 150) |
+| `snapshot` | 6 (2 + 4) | 42 (11 + 31) | 202 (51 + 151) |
 | `plan` | 0 | 0 | 0 |
-| `apply` (converged) | 10 (4 + 6) | 82 (22 + 60) | 402 (102 + 300) |
-| `cold-apply` | 850 (125 + 725) | 8,464 (1,232 + 7,232) | 42,308 (6,156 + 36,152) |
+| `apply` (converged) | 12 (4 + 8) | 84 (22 + 62) | 404 (102 + 302) |
+| `cold-apply` | 852 (125 + 727) | 8,466 (1,232 + 7,234) | 42,310 (6,156 + 36,154) |
 
 Reads are paged: one issue-listing page per 100 issues, one Project page per
-100 items and one batched relationship query per 50 issues (S-R28-1), about 40
+100 items and one batched relationship query per 50 issues (S-R28-1), plus one
+query for the Project's built-in workflows, about 40
 calls per 1,000 issues. Writes are not: a cold apply costs one issue creation,
 one Project add, and one field write per Project field for every item, plus a
 call for each dependency. That is about 8.4 calls per issue, and no batching

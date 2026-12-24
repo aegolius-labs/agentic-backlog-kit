@@ -42,6 +42,7 @@ class SyncPlan:
     transitions: dict[str, dict[str, Any]] = field(default_factory=dict)
     held_remote_edits: list[dict[str, Any]] = field(default_factory=list)
     overwrite_remote_edits: list[str] = field(default_factory=list)
+    issue_closures: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def priority_only(self) -> bool:
@@ -57,6 +58,7 @@ class SyncPlan:
             "transitions": self.transitions,
             "held_remote_edits": self.held_remote_edits,
             "overwrite_remote_edits": self.overwrite_remote_edits,
+            "issue_closures": self.issue_closures,
             "action_count": len(self.actions),
             "actions": [action.as_dict() for action in self.actions],
         }
@@ -517,6 +519,7 @@ def _plan_digest(
     transitions: dict[str, dict[str, Any]] | None = None,
     held_remote_edits: list[dict[str, Any]] | None = None,
     overwrite_remote_edits: list[str] | None = None,
+    issue_closures: list[dict[str, Any]] | None = None,
 ) -> str:
     payload = {
         "actions": [action.as_dict() for action in actions],
@@ -527,6 +530,9 @@ def _plan_digest(
         "held_remote_edits": held_remote_edits or [],
         "overwrite_remote_edits": overwrite_remote_edits or [],
     }
+    if issue_closures:
+        # Added only when present, so a plan without one keeps its digest.
+        payload["issue_closures"] = issue_closures
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -704,6 +710,97 @@ def _completed_parents(
         else:
             proposed[parent_id] = observed
     return proposed
+
+
+AUTO_CLOSE_WORKFLOW = "Auto-close issue"
+"""GitHub's name for the built-in Project workflow that closes an issue."""
+
+# The other names GitHub gives built-in workflows. None of them closes an issue.
+_HARMLESS_WORKFLOWS = frozenset(
+    {
+        "Auto-add sub-issues to project",
+        "Auto-add to project",
+        "Auto-archive items",
+        "Code changes requested",
+        "Code review approved",
+        "Item added to project",
+        "Item closed",
+        "Item reopened",
+        "Pull request linked to issue",
+        "Pull request merged",
+    }
+)
+
+
+def _auto_close(remote_snapshot: dict[str, Any]) -> tuple[str, str] | None:
+    """Say whether the Project closes an issue that reaches a done Status.
+
+    GitHub exposes only a workflow's name and whether it is on, not the Status
+    that triggers it. So "expected" is the strongest claim available, and a
+    workflow under an unknown name might be the closing one, renamed.
+    """
+
+    workflows = remote_snapshot.get("project_workflows")
+    if not isinstance(workflows, list):
+        return (
+            "possible",
+            "the Project's workflows could not be read, and GitHub offers one "
+            "that closes an issue when its Status becomes done",
+        )
+    enabled = {entry.get("name") for entry in workflows if entry.get("enabled")}
+    if AUTO_CLOSE_WORKFLOW in enabled:
+        return (
+            "expected",
+            f"the Project's {AUTO_CLOSE_WORKFLOW!r} workflow is on",
+        )
+    if any(entry.get("name") == AUTO_CLOSE_WORKFLOW for entry in workflows):
+        return None
+    unknown = sorted(str(name) for name in enabled - _HARMLESS_WORKFLOWS)
+    if unknown:
+        return (
+            "possible",
+            "the Project has workflows the kit does not recognize, and one may "
+            f"close issues: {', '.join(unknown)}",
+        )
+    return None
+
+
+def _issue_closures(
+    actions: Iterable[SyncAction],
+    remote_by_id: dict[str, dict[str, Any]],
+    done_statuses: Iterable[str],
+    remote_snapshot: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """List open issues GitHub will or may close because of this plan's writes.
+
+    The kit does not close these; the Project does, once an action moves the
+    issue to a done Status. `issue.close_parent` is absent because it is itself
+    a planned closure.
+    """
+
+    auto_close = _auto_close(remote_snapshot)
+    if auto_close is None:
+        return []
+    likelihood, reason = auto_close
+    done = set(done_statuses)
+    closures = []
+    for action in actions:
+        if action.kind not in {"project.add_item", "project.transition"}:
+            continue
+        status = action.payload["fields"].get("Status")
+        remote = remote_by_id.get(action.item_id)
+        if status not in done or (remote and remote.get("state") == "closed"):
+            continue
+        closures.append(
+            {
+                "item_id": action.item_id,
+                "issue_number": remote.get("number") if remote else None,
+                "status": status,
+                "closes": likelihood,
+                "reason": reason,
+            }
+        )
+    return closures
 
 
 def _issue_number(
@@ -1015,6 +1112,9 @@ def build_sync_plan(
         + relationship_actions
         + closure_actions
     )
+    issue_closures = _issue_closures(
+        actions, remote_by_id, data["workflow"]["done_statuses"], remote_snapshot
+    )
     held_remote_edits.sort(key=lambda entry: entry["item_id"])
     manifest_fingerprint = state_fingerprint(data)
     snapshot_fingerprint = state_fingerprint(remote_snapshot)
@@ -1028,6 +1128,7 @@ def build_sync_plan(
             requested_transitions,
             held_remote_edits,
             normalized_overwrites,
+            issue_closures,
         ),
         manifest_fingerprint=manifest_fingerprint,
         snapshot_fingerprint=snapshot_fingerprint,
@@ -1035,6 +1136,7 @@ def build_sync_plan(
         transitions=requested_transitions,
         held_remote_edits=held_remote_edits,
         overwrite_remote_edits=normalized_overwrites,
+        issue_closures=issue_closures,
     )
 
 
@@ -1077,6 +1179,7 @@ def apply_plan(
         plan.transitions,
         plan.held_remote_edits,
         plan.overwrite_remote_edits,
+        plan.issue_closures,
     ) != plan.digest:
         raise ApplyAuthorizationError("Sync plan changed after validation")
     if manifest is None or remote_snapshot is None:
@@ -1106,6 +1209,7 @@ def apply_plan(
         completed,
         started_at,
         authorization=authorization,
+        issue_closures=plan.issue_closures,
     )
     if journal:
         journal(current)
@@ -1125,6 +1229,7 @@ def apply_plan(
                 error=f"{type(exc).__name__}: {exc}",
                 hint=failure_hint(action.kind, action.payload, exc),
                 authorization=authorization,
+                issue_closures=plan.issue_closures,
             )
             if journal:
                 journal(current)
@@ -1139,6 +1244,7 @@ def apply_plan(
             completed,
             started_at,
             authorization=authorization,
+            issue_closures=plan.issue_closures,
         )
         if journal:
             journal(current)
@@ -1151,6 +1257,7 @@ def apply_plan(
         completed,
         started_at,
         authorization=authorization,
+        issue_closures=plan.issue_closures,
     )
     if journal:
         journal(current)
@@ -1196,6 +1303,11 @@ def sync_plan_from_dict(data: dict[str, Any]) -> SyncPlan:
         not isinstance(entry, str) for entry in overwrite_remote_edits
     ):
         raise ManifestError("Sync plan overwrite_remote_edits must be a list of item ids")
+    issue_closures = data.get("issue_closures", [])
+    if not isinstance(issue_closures, list) or any(
+        not isinstance(entry, dict) for entry in issue_closures
+    ):
+        raise ManifestError("Sync plan issue_closures must be a list of objects")
     if (
         not isinstance(digest, str)
         or not isinstance(manifest_fingerprint, str)
@@ -1209,6 +1321,7 @@ def sync_plan_from_dict(data: dict[str, Any]) -> SyncPlan:
             transitions,
             held_remote_edits,
             overwrite_remote_edits,
+            issue_closures,
         )
         != digest
     ):
@@ -1222,4 +1335,5 @@ def sync_plan_from_dict(data: dict[str, Any]) -> SyncPlan:
         transitions=transitions,
         held_remote_edits=held_remote_edits,
         overwrite_remote_edits=overwrite_remote_edits,
+        issue_closures=issue_closures,
     )

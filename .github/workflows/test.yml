@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         # Every minor version pyproject.toml claims. The classifiers must list
         # the same set; tests/test_supported_platforms.py fails if they drift.
         python: ["3.11", "3.12", "3.13", "3.14"]
@@ -43,6 +43,51 @@ jobs:
       - name: Check token and byte budgets
         run: python scripts/benchmark.py --check
 
+  # GitHub's hosted arm64 macOS runners (macos-latest) are scarce, and a job that
+  # waits too long for one is cancelled. The kit is pure Python, so this uses the
+  # Intel runners, and one job for every version needs one runner, not four.
+  macos:
+    name: suite (macos-26-intel)
+    runs-on: macos-26-intel
+    env:
+      PYTHON_VERSIONS: |
+        3.11
+        3.12
+        3.13
+        3.14
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSIONS }}
+      - name: Run every check on each Python version
+        run: |
+          failed=""
+          for version in $PYTHON_VERSIONS; do
+            echo "=== Python $version ==="
+            "python$version" -m venv "$RUNNER_TEMP/venv-$version"
+            # A separate shell per version, so one failure doesn't hide the rest.
+            PATH="$RUNNER_TEMP/venv-$version/bin:$PATH" EXPECTED="$version" bash -euo pipefail -c '
+              python -c "import os, sys; assert \"%d.%d\" % sys.version_info[:2] == os.environ[\"EXPECTED\"], sys.version"
+              PYTHONPATH=src python -m unittest discover -s tests -v
+              python scripts/backlog.py --help
+              rm -rf dist build
+              python -m pip install build
+              python -m build
+              python scripts/release_check.py --dist dist
+              python -m pip install --force-reinstall dist/*.whl
+              abk --help
+              python scripts/benchmark.py --check
+            ' || failed="$failed $version"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::macOS checks failed on Python$failed"
+            exit 1
+          fi
+
   release-contract:
     runs-on: ubuntu-latest
     steps:
@@ -59,15 +104,17 @@ jobs:
 
   # One stable check name for branch protection, whatever the matrix holds.
   test:
-    needs: [suite, release-contract]
+    needs: [suite, macos, release-contract]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Require every platform and the release contract to pass
         env:
           SUITE: ${{ needs.suite.result }}
+          MACOS: ${{ needs.macos.result }}
           CONTRACT: ${{ needs.release-contract.result }}
         run: |
-          echo "suite=$SUITE release-contract=$CONTRACT"
+          echo "suite=$SUITE macos=$MACOS release-contract=$CONTRACT"
           test "$SUITE" = success
+          test "$MACOS" = success
           test "$CONTRACT" = success

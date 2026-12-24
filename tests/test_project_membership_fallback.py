@@ -10,8 +10,10 @@ from agentic_backlog_kit.snapshot import MEMBERSHIP_BATCH_SIZE, GitHubSnapshotRe
 from tests.helpers import (
     is_membership_query,
     is_relationship_query,
+    is_workflow_query,
     membership_data,
     relationship_data,
+    workflow_data,
 )
 
 
@@ -80,6 +82,8 @@ class LaggingProjectTransport:
     def graphql(self, query: str, variables: dict):
         if is_relationship_query(query):
             return relationship_data(query)
+        if is_workflow_query(query):
+            return workflow_data()
         if "query ProjectItems" in query:
             return {
                 "owner": {

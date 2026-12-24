@@ -16,9 +16,11 @@ from agentic_backlog_kit.snapshot import (
 from tests.helpers import (
     is_membership_query,
     is_relationship_query,
+    is_workflow_query,
     manifest,
     membership_data,
     relationship_data,
+    workflow_data,
 )
 
 
@@ -42,6 +44,8 @@ class RoutedTransport:
             return relationship_data(query, self.relationships)
         if is_membership_query(query):
             return membership_data(variables, self.memberships)
+        if is_workflow_query(query):
+            return workflow_data(("Item closed", True), ("Auto-close issue", False))
         return self.graphql_responses.pop(0)
 
 
@@ -163,6 +167,13 @@ class SnapshotReaderTests(unittest.TestCase):
         self.assertFalse(by_id["T-BASE"]["in_project"])
         self.assertEqual("Task", by_id["T-BASE"]["type"])
         self.assertEqual(["customer", "type:task"], by_id["T-BASE"]["labels"])
+        self.assertEqual(
+            [
+                {"name": "Auto-close issue", "enabled": False},
+                {"name": "Item closed", "enabled": True},
+            ],
+            snapshot["project_workflows"],
+        )
 
 
 class UnmanagedReaderTests(unittest.TestCase):
