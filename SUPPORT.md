@@ -2,6 +2,8 @@
 
 Community support is provided through the issue tracker for the latest released version. Include the kit version, Python version, operating system, selected GitHub backend, the command or skill used, and redacted error output.
 
+An agent using the kit can file defects in it for you. It asks once whether it may, and you can turn it off. See [bug reports from agents](https://github.com/aegolius-labs/.github/blob/main/docs/bug-reports.md).
+
 Do not post access tokens, credentials, private issue bodies, or confidential Project data.
 
 The release-candidate GitHub routes are authenticated GitHub CLI and direct

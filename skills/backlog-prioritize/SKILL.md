@@ -22,3 +22,5 @@ When the selected item is handed to an agent to implement, tell it to link the p
 Default base score is `Impact*2 + BusinessValue*2 + EnablerValue + (6-Effort)`. Each prerequisite receives 25% of each direct dependent's final score. The final list is dependency-valid; completed items score zero, and blocked or unrefined items are not returned by `next`.
 
 Report IDs, concise titles, base/final scores, material dependency effects, the next executable item, and what it passed over. This workflow does not mutate GitHub.
+
+If the kit itself fails, contradicts its documentation or gives a wrong result, use `$report-aegolius-bug`.

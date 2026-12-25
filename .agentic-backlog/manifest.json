@@ -1902,6 +1902,28 @@
       "status": "Done",
       "maturity": "ready",
       "sprint": null
+    },
+    {
+      "id": "R40",
+      "title": "R40 - Let agents report defects in the kit",
+      "type": "Feature",
+      "description": "Ship the organization's shared report-aegolius-bug skill, so an agent that hits a defect in the kit files it with the maintainers once a person has allowed that (owner request, 2026-12-25). The rules are docs/bug-reports.md in aegolius-labs/.github.",
+      "acceptance_criteria": [
+        "Nothing is posted before a person has chosen",
+        "A report with a path, a credential or a name from the project is refused",
+        "The same defect is not filed twice",
+        "A vulnerability is never posted publicly",
+        "Every other skill points to the reporter"
+      ],
+      "parent": "EPIC-UNSCHED",
+      "depends_on": [],
+      "impact": 3,
+      "effort": 2,
+      "business_value": 3,
+      "enabler_value": 1,
+      "status": "Done",
+      "maturity": "ready",
+      "sprint": null
     }
   ]
 }

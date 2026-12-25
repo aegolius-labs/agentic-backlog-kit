@@ -16,6 +16,7 @@ EXPECTED_SKILLS = {
     "backlog-prioritize",
     "backlog-sprint-plan",
     "backlog-sync-github",
+    "report-aegolius-bug",
 }
 
 

@@ -22,3 +22,5 @@ Keep model context bounded. The preview is a mapping, not a backlog to read alou
 Read [references/adoption-contract.md](references/adoption-contract.md) for the proposed field mapping, the relationship rules, and the commands.
 
 Never close, delete, or retype an issue to make it adoptable, and never invent a hierarchy level the manifest does not define.
+
+If the kit itself fails, contradicts its documentation or gives a wrong result, use `$report-aegolius-bug`.

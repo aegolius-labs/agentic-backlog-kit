@@ -85,6 +85,7 @@ gantt
 | `R37` | already complete: status 'Done' |
 | `R38` | already complete: status 'Done' |
 | `R39` | already complete: status 'Done' |
+| `R40` | already complete: status 'Done' |
 | `S-R10-1` | already complete: status 'Done' |
 | `S-R10-2` | already complete: status 'Done' |
 | `S-R10-3` | already complete: status 'Done' |

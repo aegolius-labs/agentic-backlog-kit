@@ -24,3 +24,5 @@ Never delete issues or archive Project items, and never close an issue or remove
 If the plan reports `held_remote_edits`, a human changed that issue's title or body on GitHub since the kit's last write. Present each held item and its `hint` to the user; never pass `--overwrite-remote-edit` on your own judgment. Only apply it after the user explicitly says to restore the manifest's version over the GitHub edit.
 
 If `.aegolius-usage/config.json` exists with `"enabled": true`, the project opted in to usage evidence. At the end of the workflow, record one note with `usage feedback --verdict helped|neutral|got_in_the_way --source agent-judgment`, adding up to five short `--friction` phrases about the kit itself. Never put paths, names, URLs, issue text or anything else from the project in a phrase; the engine rejects what looks like project data. Use `--source person` only for the user's own words. If the folder is absent or disabled, record nothing and never enable it yourself.
+
+If the kit itself fails, contradicts its documentation or gives a wrong result, use `$report-aegolius-bug`.

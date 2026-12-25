@@ -17,3 +17,5 @@ Keep model context bounded: use `summary` and targeted `show ITEM_ID`; do not lo
 Read [references/item-contract.md](references/item-contract.md) for field semantics and classification boundaries.
 
 Return the stable ID, type, maturity, parent/dependencies, scores supplied, and whether GitHub synchronization remains pending.
+
+If the kit itself fails, contradicts its documentation or gives a wrong result, use `$report-aegolius-bug`.
