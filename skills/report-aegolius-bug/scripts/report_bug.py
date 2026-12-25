@@ -220,7 +220,7 @@ def private_names(project: Path) -> set[str]:
     try:
         names.add(getpass.getuser())
     except (KeyError, OSError, ImportError):
-        pass
+        pass  # The account has no name here; the home folder's name still counts.
     top = _git(project, "rev-parse", "--show-toplevel")
     if top:
         names.add(Path(top).name)
