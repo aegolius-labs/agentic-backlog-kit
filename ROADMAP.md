@@ -221,7 +221,7 @@ What shipped is recorded after the fact.
 | Reconciliation and reach | R10, R13, GH-63, R25 | see [CHANGELOG](CHANGELOG.md) | **Shipped**; R10 closed 2026-10-29 after its post-merge sync |
 | Planning and handoff | R26, R27 | pending | Both complete; see the generated [schedule projection](docs/roadmap-gantt.md) |
 | Production readiness | R28-R35 | pending | All shipped except S-R31-4 (Claude Code run on the 1.0 candidate) and R34 (pilot); S-R31-1 (Codex) and S-R31-3 (Antigravity) deferred past 1.0; see the 2026-12-20 checkpoint |
-| Unscheduled | R12, R24, R38, R39 | - | R24 and R38 done 2026-12-11; R12 deferred; R37 done 2026-11-08; R39 done 2026-12-22 |
+| Unscheduled | R12, R24, R38, R39, R40 | - | R24 and R38 done 2026-12-11; R12 deferred; R37 done 2026-11-08; R39 done 2026-12-22; R40 done 2026-12-25 |
 | Continuous | R21 | - | Converged; reporting open |
 | Operations | R14, R19, R20 | - | Excluded from product basis |
 
@@ -644,6 +644,15 @@ next, who did not watch the last session work. See
 - **Context:** A plan is known only by its 64-character `digest`. Confirming a write means matching hex strings, and talking about "the plan from this morning" has no handle. Receipts have the same gap and a worse one: an apply without `--receipt` writes the default `sync-apply.json` and overwrites the previous receipt, losing its audit record. This happened on the kit's own self-sync on 2026-12-20.
 - **High-level approach:** The agent proposes a short name from the plan's content when it builds the plan, for example `sync-r39-and-4-body-updates`. The engine stores it in the plan, refuses a name already used by a plan or receipt in the same repository, and writes the receipt under the same name. An apply never replaces an existing receipt file. The name is display only: `--confirm` still takes the digest, and the name is outside what the digest covers, so renaming a plan never changes what it authorizes.
 - **Done when:** every plan the kit writes carries a display name; a plan and its receipt share that name, and no two plans in one repository's plan and receipt history share one; no apply overwrites an existing receipt, with or without `--receipt`; and confirmation still binds only to the digest.
+
+#### R40 - Let agents report defects in the kit
+
+- **Status:** Done on 2026-12-25, added that day at the owner's request. Not a 1.0 gate. This replaces the 2026-11-07 decision that a person confirms every bug first: a person now makes one standing choice.
+- **Importance:** Medium
+- **Complexity:** Low
+- **Context:** A defect an agent hits while using the kit is lost unless the person notices it and files it by hand.
+- **High-level approach:** Ship the organization's shared `report-aegolius-bug` skill, and point every other skill to it. Its rules are [bug reports from agents](https://github.com/aegolius-labs/.github/blob/main/docs/bug-reports.md).
+- **Done when:** nothing is posted before a person has chosen; a report with a path, a credential or a name from the project is refused; the same defect is not filed twice; a vulnerability is never posted; and every skill points to the reporter.
 
 #### R12 - Support multi-repository portfolio planning
 

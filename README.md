@@ -53,9 +53,9 @@ claude plugin install agentic-backlog-kit@aegolius-labs-backlog
 ```
 
 `claude plugin list` then shows `agentic-backlog-kit@aegolius-labs-backlog`
-enabled, with all six skills: `backlog-adopt`, `backlog-ingest`,
-`backlog-init`, `backlog-prioritize`, `backlog-sprint-plan` and
-`backlog-sync-github`. Start a new session to load them.
+enabled, with all seven skills: `backlog-adopt`, `backlog-ingest`,
+`backlog-init`, `backlog-prioritize`, `backlog-sprint-plan`,
+`backlog-sync-github` and `report-aegolius-bug`. Start a new session to load them.
 
 To pin a [release](https://github.com/aegolius-labs/agentic-backlog-kit/releases)
 instead of following `main`, add the marketplace at its tag:
@@ -272,6 +272,7 @@ The plugin contains six focused skills:
 - `$backlog-prioritize` ranks work, selects the next executable item with the reasons it passed others over, and projects the backlog as a Gantt chart.
 - `$backlog-sprint-plan` creates a dependency-safe capacity plan.
 - `$backlog-sync-github` previews, validates, applies, and verifies GitHub reconciliation.
+- `$report-aegolius-bug` files a defect in the kit itself with its maintainers, once you have allowed it. See [bug reports from agents](https://github.com/aegolius-labs/.github/blob/main/docs/bug-reports.md).
 
 The kit needs a coding workspace because it relies on local deterministic scripts, but no host is primary: every host runs the same `skills/` and engine, and support for another provider is welcome as a pull request that adds a thin manifest. For the Codex side, see the [OpenAI plugin architecture](https://developers.openai.com/plugins/concepts/plugins).
 

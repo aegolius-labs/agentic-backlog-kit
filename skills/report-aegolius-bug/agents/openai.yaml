@@ -1,0 +1,6 @@
+interface:
+  display_name: "Report Aegolius Labs Bug"
+  short_description: "File a defect in an Aegolius Labs product"
+  default_prompt: "Use $report-aegolius-bug to report this defect in the Aegolius Labs product I am using."
+policy:
+  allow_implicit_invocation: true

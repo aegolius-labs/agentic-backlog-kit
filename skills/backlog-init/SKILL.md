@@ -20,4 +20,6 @@ Use GitHub Issues and the configured Project as the operational system of record
 
 For field mappings, permissions, and commands, read [references/scaffold.md](references/scaffold.md).
 
-Report the manifest path, GitHub Project identity, applied changes, verification result, and any permission or issue-type fallbacks.
+Report the manifest path, GitHub Project identity, applied changes, verification result, and any permission or issue-type fallbacks. At the end of a first setup, also settle whether agents may report defects in the kit itself: `$report-aegolius-bug` has the question. Ask it once, and skip it if it is already answered.
+
+If the kit itself fails, contradicts its documentation or gives a wrong result, use `$report-aegolius-bug`.

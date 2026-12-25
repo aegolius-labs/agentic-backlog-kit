@@ -8,6 +8,12 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Added
 
+- `report-aegolius-bug`: an agent that hits a defect in the kit, or in another
+  Aegolius Labs product, files it with the maintainers (R40). It asks once per
+  computer whether it may: automatically, only after you read each report, or
+  never. Reports with paths, credentials, or names from your project are
+  refused, and a vulnerability is never posted. See
+  [bug reports from agents](https://github.com/aegolius-labs/.github/blob/main/docs/bug-reports.md).
 - A sync plan says when moving an item to a done Status will also close its
   issue. A Project's built-in "Auto-close issue" workflow does that, and it
   appeared in neither the plan nor the receipt. `issue_closures` lists each

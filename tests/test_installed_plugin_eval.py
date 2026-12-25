@@ -112,7 +112,7 @@ class InstalledPluginEvaluationTests(unittest.TestCase):
     def test_static_pickup_check_resolves_skills_and_bundled_references(self) -> None:
         result = self.harness.inspect_installation(ROOT)
         self.assertTrue(result["passed"], result["failures"])
-        self.assertEqual(6, result["skill_count"])
+        self.assertEqual(7, result["skill_count"])
         self.assertEqual([], result["missing_references"])
         self.assertTrue(result["manifest"]["skills_path_valid"])
 
