@@ -22,7 +22,8 @@ SOURCE_DIGEST = "b9658d69fe764b22e17bbdf203089c145061ea297cd302d9d6cf1392d92fbf7
 
 def folder_digest(folder: Path) -> str:
     digest = hashlib.sha256()
-    for path in sorted(folder.rglob("*")):
+    # Path order ignores case on Windows, so sort by the text of the name.
+    for path in sorted(folder.rglob("*"), key=lambda path: path.as_posix()):
         if path.is_file() and "__pycache__" not in path.parts:
             name = path.relative_to(folder).as_posix().encode()
             # A Windows checkout may use other line endings.
