@@ -53,6 +53,11 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- When an agent can neither post a bug report nor save a draft, as in a sandbox,
+  it gets the full text to hand over. The report used to be called refused.
+- A bug report that was posted but not recorded on the computer is no longer
+  called refused, which could have led to a second one. Where the daily limit
+  can't be counted, an automatic report becomes a draft.
 - An agent's bug report is no longer refused when this skill came from a release
   archive or the version can't be found. It names the version in the plugin
   manifest, or says `unknown`.

@@ -563,15 +563,21 @@ def save_draft(
     report: dict[str, Any], title: str, body: str, reason: str
 ) -> dict[str, Any]:
     drafts = state_dir() / "bug-drafts"
-    drafts.mkdir(parents=True, exist_ok=True)
     path = drafts / f"{report['product']}-{fingerprint(report)}.md"
-    path.write_text(f"# {title}\n\n{body}", encoding="utf-8")
+    draft: dict[str, Any] = {"draft": str(path)}
+    try:
+        drafts.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"# {title}\n\n{body}", encoding="utf-8")
+    except OSError as exc:
+        # A sandbox may allow writes only inside the project. Keep the text.
+        reason += f". The draft was not saved: {exc.strerror or type(exc).__name__}"
+        draft = {"draft": None, "title": title, "body": body}
     query = urllib.parse.urlencode({"title": title, "body": body})
     url = f"https://github.com/{OWNER}/{report['product']}/issues/new"
     return {
         "result": "draft",
         "reason": reason,
-        "draft": str(path),
+        **draft,
         # Browsers and GitHub refuse very long links.
         "open_to_post": f"{url}?{query}" if len(query) < 7000 else url,
     }
@@ -646,6 +652,18 @@ def file_report(
             f"The same report was closed before as #{closed['number']}.\n\n"
             + marker(report),
         )
+    if not confirmed:
+        # Without a record, nothing would hold back the next automatic report.
+        try:
+            save_settings(settings)
+        except OSError as exc:
+            return save_draft(
+                report,
+                title,
+                body,
+                "The daily limit on automatic reports can't be counted: "
+                f"{exc.strerror or type(exc).__name__}",
+            )
     try:
         issue = github(
             "POST",
@@ -667,8 +685,15 @@ def file_report(
             "fingerprint": fingerprint(report),
         }
     ]
-    save_settings(settings)
-    return {"result": "filed", "issue": _link(issue)}
+    filed = {"result": "filed", "issue": _link(issue)}
+    try:
+        save_settings(settings)
+    except OSError as exc:
+        filed["warning"] = (
+            "The issue was posted but not recorded on this computer: "
+            f"{exc.strerror or type(exc).__name__}. Do not file it again."
+        )
+    return filed
 
 
 def _read_report(source: str) -> Any:
