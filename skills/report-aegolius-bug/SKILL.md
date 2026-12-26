@@ -54,5 +54,5 @@ Record the answer with `report_bug.py choose auto|ask|off --authorized-by "<thei
 - `component`: the command, tool or skill at fault.
 - `impact`: `blocked`, `workaround` or `minor`. `reproduced` is true only if you saw it at least twice.
 - `security`: true when the defect could expose data or access.
-- `product_version`: the release or commit. Leave it out when this skill came with the product at fault, and it is filled in.
+- `product_version`: the release or commit. Leave it out when this skill came with the product at fault, or when you don't know it. The script fills in what it can find, or `unknown`.
 - `error_class`, `workaround`, `host` and `host_version` are optional. An unknown `host` is refused with the names to choose from.

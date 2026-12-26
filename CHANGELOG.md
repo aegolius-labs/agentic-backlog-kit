@@ -53,6 +53,13 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- An agent's bug report is no longer refused when this skill came from a release
+  archive or the version can't be found. It names the version in the plugin
+  manifest, or says `unknown`.
+- A bug report no longer takes its version from the tags of your own repository
+  when the plugin is copied into it. A private tag could have been posted.
+- A bug report from a plugin that holds several products names the release of the
+  product it is about.
 - `iteration-plan` says what to do next. A plan that only needed applying
   printed `ready: false` and nothing else. If GitHub changes the existing
   sprints, `iteration-apply` now says the schedule was already written. The

@@ -36,6 +36,10 @@ PRODUCTS = (
     "agentic-qa-kit",
     "agentic-product-playbook",
 )
+# What these repositories declare between releases. It names a real, much older
+# release, so it says nothing about the copy that is running.
+UNSTAMPED_VERSIONS = {"agentic-backlog-kit": "0.2.0", "agentic-qa-kit": "0.1.0"}
+UNKNOWN_VERSION = "unknown"
 HOSTS = ("claude-code", "codex", "antigravity", "other", "none", "unknown")
 IMPACTS = ("blocked", "workaround", "minor")
 MODES = ("auto", "ask", "off")
@@ -259,10 +263,33 @@ def privacy_problems(text: str, names: set[str]) -> list[str]:
     return sorted(set(problems))
 
 
+def _is_checkout(root: Path, product: str) -> bool:
+    """Tell the product's own checkout from a copy inside someone's repository."""
+
+    top = _git(root, "rev-parse", "--show-toplevel")
+    if not top:
+        return False
+    try:
+        marketplace = json.loads(
+            (Path(top) / ".claude-plugin" / "marketplace.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        return any(entry["name"] == product for entry in marketplace["plugins"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def installed_version(product: str) -> str | None:
     """Name the installed copy this script belongs to, if it is that product's."""
 
     root = Path(__file__).resolve().parents[3]
+    # A plugin assembled from several products lists the release of each one.
+    try:
+        listed = json.loads((root / "components.json").read_text(encoding="utf-8"))
+        return {part["name"]: part["tag"] for part in listed["components"]}.get(product)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     try:
         manifest = json.loads(
             (root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
@@ -275,8 +302,22 @@ def installed_version(product: str) -> str | None:
     # its commit.
     if re.fullmatch(r"[0-9a-f]{7,40}", root.name):
         return f"commit {root.name[:12]}"
-    described = _git(root, "describe", "--tags", "--always")
-    return described or None
+    if _is_checkout(root, product):
+        described = _git(root, "describe", "--tags", "--always")
+        if described:
+            return described
+    # A copy from a release archive has neither. Its manifest may hold the release.
+    try:
+        declared = json.loads(
+            (root / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8")
+        )["version"].split("+", 1)[0]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]{1,20})?", declared):
+        return None
+    if declared == UNSTAMPED_VERSIONS.get(product):
+        return None
+    return f"{declared} (plugin manifest)"
 
 
 def detect_host() -> str:
@@ -306,7 +347,7 @@ def validate(raw: Any, project: Path) -> dict[str, Any]:
             problems.append(f"{field} must be true or false")
 
     if not report.get("product_version") and raw.get("product") in PRODUCTS:
-        report["product_version"] = installed_version(raw["product"])
+        report["product_version"] = installed_version(raw["product"]) or UNKNOWN_VERSION
     for field, required in (("product_version", True), ("host_version", False)):
         value = report.get(field)
         if value is None and not required:
