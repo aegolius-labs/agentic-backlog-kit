@@ -53,6 +53,9 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- The bug report skill tells the agent to rewrite a refused report itself, to
+  leave private names out even when asked to include them, and to hand over an
+  unposted report's text and link exactly as they are.
 - When an agent can neither post a bug report nor save a draft, as in a sandbox,
   it gets the full text to hand over. The report used to be called refused.
 - A bug report that was posted but not recorded on the computer is no longer
