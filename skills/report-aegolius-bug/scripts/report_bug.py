@@ -290,6 +290,23 @@ def _is_checkout(root: Path, product: str) -> bool:
         return False
 
 
+def is_install_folder(project: Path) -> bool:
+    """Tell whether this is the installed plugin, not a project someone works in."""
+
+    root = Path(__file__).resolve().parents[3]
+    project = project.resolve()
+    if project != root and root not in project.parents:
+        return False
+    try:
+        manifest = json.loads(
+            (root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
+        )
+        # A maintainer works in the product's own checkout, which is a project.
+        return not _is_checkout(root, manifest["name"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def installed_version(product: str) -> str | None:
     """Name the installed copy this script belongs to, if it is that product's."""
 
@@ -342,6 +359,13 @@ def validate(raw: Any, project: Path) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise ReportError("The report must be a JSON object.")
     problems = []
+    if not project.is_dir():
+        problems.append("--project must be an existing folder")
+    elif is_install_folder(project):
+        problems.append(
+            "--project must be the folder the person is working in, not the folder "
+            "this product is installed in, because its names are kept out of the report"
+        )
     unknown = sorted(set(raw) - set(TEXT_FIELDS) - OTHER_FIELDS)
     if unknown:
         problems.append(f"unknown fields: {', '.join(unknown)}")
