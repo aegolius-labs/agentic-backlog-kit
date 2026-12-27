@@ -8,6 +8,7 @@ the folder here, then update the digest.
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 SKILL = SKILLS / "report-aegolius-bug"
-SOURCE_DIGEST = "9876377d8ae0eed8839ba8da7361cf08b7128232832586ab15a80fed9d427ce9"  # pragma: allowlist secret
+SOURCE_DIGEST = "dc4a72540a02ccb928399517f934db965fcc687ecdb3fe0f6ddef154d1d9cb78"  # pragma: allowlist secret
 
 
 def folder_digest(folder: Path) -> str:
@@ -50,6 +51,52 @@ class ReportBugSkillTests(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertEqual("unset", json.loads(result.stdout)["mode"])
             self.assertEqual([], list(Path(home).iterdir()))
+
+    def test_a_report_can_be_piped_from_powershell(self) -> None:
+        report = {
+            "product": "agentic-backlog-kit",
+            "component": "sync-plan",
+            "summary": "sync-plan crashes when an item has no parent",
+            "did": 'Planned a "small" sync for $5 of caf\u00e9 work.',
+            "steps": ["Run sync-plan."],
+            "expected": "A plan.",
+            "actual": "KeyError: 'parent' and no plan.",
+            "impact": "minor",
+            "reproduced": True,
+            "security": False,
+        }
+        shells = [
+            found for name in ("powershell", "pwsh") if (found := shutil.which(name))
+        ]
+        if not shells:
+            self.assertNotEqual("nt", os.name, "Windows always has PowerShell")
+            self.skipTest("no PowerShell")
+        script = SKILL / "scripts" / "report_bug.py"
+        for shell in shells:
+            with self.subTest(shell=shell), tempfile.TemporaryDirectory() as folder:
+                command = Path(folder) / "send.ps1"
+                command.write_text(
+                    f"@'\n{json.dumps(report, indent=2)}\n'@ | "
+                    f"& '{sys.executable}' -B '{script}' check - --project '{folder}'\n",
+                    encoding="ascii",
+                )
+                result = subprocess.run(
+                    [
+                        shell,
+                        "-NoProfile",
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-File",
+                        str(command),
+                    ],
+                    env={**os.environ, "AEGOLIUS_HOME": folder},
+                    capture_output=True,
+                    encoding="utf-8",
+                )
+                self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                body = json.loads(result.stdout)["body"]
+                self.assertIn('"small" sync for $5 of caf\u00e9 work', body)
+                self.assertIn("KeyError: 'parent'", body)
 
     def test_the_other_skills_point_to_it(self) -> None:
         for path in SKILLS.glob("*/SKILL.md"):

@@ -698,12 +698,9 @@ def file_report(
 
 def _read_report(source: str) -> Any:
     try:
-        text = (
-            sys.stdin.read()
-            if source == "-"
-            else Path(source).read_text(encoding="utf-8-sig")
-        )
-        return json.loads(text)
+        # Windows would decode standard input with its own code page.
+        data = sys.stdin.buffer.read() if source == "-" else Path(source).read_bytes()
+        return json.loads(data.decode("utf-8-sig"))
     except (OSError, ValueError) as exc:
         raise ReportError(f"Cannot read the report: {exc}") from exc
 
