@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 SKILL = SKILLS / "report-aegolius-bug"
-SOURCE_DIGEST = "f8637f3bf8e8fe95e0806d8cdc1d737653e33b9bd2520716495bec0344ef5abb"  # pragma: allowlist secret
+SOURCE_DIGEST = "1406928e7c4e2ad292a9eb28b642dd7e68634e5710cc51127de59e22ee9c11c5"  # pragma: allowlist secret
 
 
 def folder_digest(folder: Path) -> str:

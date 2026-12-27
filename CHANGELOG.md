@@ -53,6 +53,9 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- A bug report is checked for the names of the project the person works in. The
+  script now refuses the product's install folder as that project, which made it
+  look for private names in the wrong place.
 - An agent must now list the private names it knows from the conversation with
   each bug report. The script refuses a report that contains one, and never
   posts or saves the list. Before, such a name could have been posted in
