@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 SKILL = SKILLS / "report-aegolius-bug"
-SOURCE_DIGEST = "dc4a72540a02ccb928399517f934db965fcc687ecdb3fe0f6ddef154d1d9cb78"  # pragma: allowlist secret
+SOURCE_DIGEST = "f8637f3bf8e8fe95e0806d8cdc1d737653e33b9bd2520716495bec0344ef5abb"  # pragma: allowlist secret
 
 
 def folder_digest(folder: Path) -> str:
@@ -64,6 +64,7 @@ class ReportBugSkillTests(unittest.TestCase):
             "impact": "minor",
             "reproduced": True,
             "security": False,
+            "private_names": [],
         }
         shells = [
             found for name in ("powershell", "pwsh") if (found := shutil.which(name))

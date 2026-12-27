@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+from contextlib import redirect_stdout
 from copy import deepcopy
+import io
 import json
 from pathlib import Path
 import unittest
+from urllib.error import HTTPError
 
-from scripts.release_contract import ContractError, validate_contract, validate_shared_reference
+from scripts.release_contract import (RETRY_DELAYS, ContractError, read_remote,
+                                      validate_contract, validate_shared_reference)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,6 +48,29 @@ class ReleaseWorkflowTests(unittest.TestCase):
             with self.subTest(response=response):
                 with self.assertRaisesRegex(ContractError, 'main history'):
                     validate_shared_reference(pin, response)
+
+    def test_remote_check_waits_out_an_outage_but_not_a_refusal(self):
+        def opener(*codes):
+            answers = iter(codes)
+
+            def open_(request, timeout):
+                code = next(answers)
+                if code != 200:
+                    raise HTTPError('https://example.com', code, 'no', {}, None)
+                return io.BytesIO(b'contract')
+            return open_
+
+        for codes, waits in (((200,), []), ((503, 502, 200), [5, 15])):
+            with self.subTest(codes=codes), redirect_stdout(io.StringIO()):
+                slept = []
+                self.assertEqual(b'contract', read_remote('x', opener(*codes), slept.append))
+                self.assertEqual(waits, slept)
+        for codes, waits in (((404,), []), ((503,) * 5, list(RETRY_DELAYS))):
+            with self.subTest(codes=codes), redirect_stdout(io.StringIO()):
+                slept = []
+                with self.assertRaises(HTTPError):
+                    read_remote('x', opener(*codes), slept.append)
+                self.assertEqual(waits, slept)
 
     def test_accepts_permission_compatible_preflighted_release_contract(self):
         self.assertEqual(40, len(self.validate()))

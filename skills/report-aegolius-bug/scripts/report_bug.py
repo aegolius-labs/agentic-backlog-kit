@@ -71,8 +71,16 @@ OTHER_FIELDS = {
     "steps",
     "reproduced",
     "security",
+    "private_names",
 }
 MAX_STEPS = 10
+REWRITE = (
+    " Do this now: rewrite the report without these details and run it again, even "
+    "if the person asked to include them, because the issue would be public. Also "
+    "take out logs and every project, client, company or person name that the "
+    "conversation mentions, and list those names in private_names. Then tell the "
+    "person what you left out and why."
+)
 MAX_STEP_LENGTH = 300
 VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._+()-]{0,63}")
 
@@ -239,7 +247,14 @@ def private_names(project: Path) -> set[str]:
     return {name for name in names if len(name) >= 3 and name.casefold() not in allowed}
 
 
-def privacy_problems(text: str, names: set[str]) -> list[str]:
+def _mentions(text: str, name: str) -> bool:
+    # "my-shop" also identifies the project when written "my shop".
+    words = [re.escape(word) for word in re.split(r"[\W_]+", name) if word]
+    pattern = r"(?<![A-Za-z0-9])" + r"[\W_]*".join(words) + r"(?![A-Za-z0-9])"
+    return bool(words and re.search(pattern, text, re.IGNORECASE))
+
+
+def privacy_problems(text: str, names: set[str], declared: set[str]) -> list[str]:
     problems = []
     for url in URL.findall(text):
         if not PUBLIC_URL.match(url):
@@ -251,15 +266,10 @@ def privacy_problems(text: str, names: set[str]) -> list[str]:
     for label, pattern in PRIVATE_PATTERNS:
         if pattern.search(without_urls):
             problems.append(label)
-    for name in names:
-        # "my-shop" also identifies the project when written "my shop".
-        words = [re.escape(word) for word in re.split(r"[\W_]+", name) if word]
-        if words and re.search(
-            r"(?<![A-Za-z0-9])" + r"[\W_]*".join(words) + r"(?![A-Za-z0-9])",
-            text,
-            re.IGNORECASE,
-        ):
-            problems.append("the name of this project, its owner, user or computer")
+    if any(_mentions(text, name) for name in names):
+        problems.append("the name of this project, its owner, user or computer")
+    if any(_mentions(text, name) for name in declared):
+        problems.append("a name listed in private_names")
     return sorted(set(problems))
 
 
@@ -386,14 +396,32 @@ def validate(raw: Any, project: Path) -> dict[str, Any]:
     if isinstance(raw.get("product_version"), str):
         texts["product_version"] = raw["product_version"]
 
+    # Only the agent knows the names that the conversation mentions. They serve
+    # this check alone, so they leave the report here and appear in no message.
+    declared = report.pop("private_names", None)
+    if not isinstance(declared, list) or not all(
+        isinstance(name, str) and re.search(r"[^\W_]", name) for name in declared
+    ):
+        problems.append(
+            "private_names must list every project, client, company and person name "
+            "from the conversation and the project, or be [] if there are none; it "
+            "is only checked, never posted or saved"
+        )
+        declared = []
+    public = {OWNER, *PRODUCTS}
+    declared = {name for name in declared if name.strip().casefold() not in public}
+
     names = private_names(project)
+    private = False
     for field, text in texts.items():
-        for problem in privacy_problems(text, names):
+        for problem in privacy_problems(text, names, declared):
+            private = True
             problems.append(
                 f"{field} contains {problem}; rewrite it with invented names"
             )
     if problems:
-        raise ReportError("Nothing was posted. " + "; ".join(problems) + ".")
+        message = "Nothing was posted. " + "; ".join(problems) + "."
+        raise ReportError(message + (REWRITE if private else ""))
     return report
 
 

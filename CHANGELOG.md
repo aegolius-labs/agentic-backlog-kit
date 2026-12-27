@@ -53,6 +53,10 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- An agent must now list the private names it knows from the conversation with
+  each bug report. The script refuses a report that contains one, and never
+  posts or saves the list. Before, such a name could have been posted in
+  automatic mode. A refusal also tells the agent to rewrite the report and retry.
 - The bug report skill pipes the report to its script instead of writing a
   temporary file, which could be left behind with private text in it. Piped
   text is read as UTF-8 on Windows too.
