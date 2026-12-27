@@ -4,10 +4,29 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import re
+import time
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+RETRY_DELAYS = (5, 15, 30, 60)
 
 
 class ContractError(ValueError):
     pass
+
+
+def read_remote(request, opener=urlopen, sleep=time.sleep):
+    """Read a GitHub address, waiting out an outage but never a real refusal."""
+    for delay in (*RETRY_DELAYS, None):
+        try:
+            with opener(request, timeout=30) as response:
+                return response.read()
+        except (URLError, TimeoutError, ConnectionError) as exc:
+            refused = isinstance(exc, HTTPError) and exc.code < 500
+            if refused or delay is None:
+                raise
+            print(f'GitHub did not answer ({exc}); trying again in {delay} s')
+            sleep(delay)
 
 
 def validate_shared_reference(pin, comparison):
@@ -113,7 +132,6 @@ def main():
     if args.verify_remote:
         import json
         import os
-        from urllib.request import Request, urlopen
         comparison_url = f'https://api.github.com/repos/aegolius-labs/.github/compare/{pin}...main'
         headers = {'Accept': 'application/vnd.github+json',
                    'User-Agent': 'agentic-backlog-kit-contract'}
@@ -124,12 +142,10 @@ def main():
         if token:
             headers['Authorization'] = f'Bearer {token}'
         request = Request(comparison_url, headers=headers)
-        with urlopen(request, timeout=30) as response:
-            validate_shared_reference(pin, json.load(response))
+        validate_shared_reference(pin, json.loads(read_remote(request)))
         for filename, expected in zip(('compute-release.yml', 'publish-release-assets.yml'), documents[1:]):
             url = f'https://raw.githubusercontent.com/aegolius-labs/.github/{pin}/.github/workflows/{filename}'
-            with urlopen(url, timeout=30) as response:
-                actual = yaml.safe_load(response.read().decode('utf-8-sig'))
+            actual = yaml.safe_load(read_remote(url).decode('utf-8-sig'))
             if actual != expected:
                 raise ContractError(f'Fixture differs from pinned shared workflow: {filename}')
     print(f'Release contract valid at {pin}')
