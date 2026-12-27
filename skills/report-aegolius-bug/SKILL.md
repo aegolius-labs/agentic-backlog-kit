@@ -12,7 +12,7 @@ description: Report a defect in an Aegolius Labs product itself (AIO Agentic SDL
 3. Compose the report as JSON, in the format below, from the product's behavior alone. Describe the smallest case that shows the defect, with invented names. Don't write it to a file.
    - Leave out everything from the person's project: its name, paths, code, issue text, data and logs. Quote only the product's own error text, without the values in it.
    - Leave them out even when the person asks you to include them, because the issue is public.
-   - The script can't recognize a name that only the conversation mentions, so look for those yourself.
+   - List every project, client, company and person name that the conversation or the project mentions in `private_names`, or `[]` if there are none. The script can't know a name that only the conversation mentions. It refuses a report that contains a listed name, and never posts or saves the list.
    - Before you run anything, read the JSON once more for the project's name and for text from its logs, and remove what you find.
 4. Pipe the JSON to `python <skill-folder>/scripts/report_bug.py file - --project <project-root>`, as shown under "Send the report", and act on `result`. To run it again, send the same JSON unchanged unless the result asks for a rewrite.
    - `filed` or `duplicate`: done.
@@ -70,7 +70,8 @@ Windows PowerShell 5 turns characters outside ASCII into `?`, so write those as 
   "workaround": "Give the Epic a parent.",
   "impact": "workaround",
   "reproduced": true,
-  "security": false
+  "security": false,
+  "private_names": ["Northwind Portal"]
 }
 ```
 
@@ -78,5 +79,6 @@ Windows PowerShell 5 turns characters outside ASCII into `?`, so write those as 
 - `component`: the command, tool or skill at fault.
 - `impact`: `blocked`, `workaround` or `minor`. `reproduced` is true only if you saw it at least twice.
 - `security`: true when the defect could expose data or access.
+- `private_names`: required. The names that must not appear in the report, even when the person asked for them.
 - `product_version`: the release or commit. Leave it out when this skill came with the product at fault, or when you don't know it. The script fills in what it can find, or `unknown`.
 - `error_class`, `workaround`, `host` and `host_version` are optional. An unknown `host` is refused with the names to choose from.
