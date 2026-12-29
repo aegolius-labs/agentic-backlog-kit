@@ -634,6 +634,7 @@ next, who did not watch the last session work. See
 - **Complexity:** Medium
 - **Context:** In the composed system the framework's scoring engine orders the leaves of the Intention and Reality diff. Today `dag-tool export-abk` writes each task's impact and effort into the manifest, copies impact into business value, and this kit computes its own Priority from them. That is a second ranking of work the framework already ordered.
 - **High-level approach:** Extend the Seam A work contract additively so an exported item can carry the framework's computed order or score, and have the engine project that value as Priority for those items instead of recomputing it. Items without a `guid` keep the kit's own scoring. Standalone behavior does not change.
+- **Amended 2026-12-29:** in a manifest that holds any framework-scored item, items without a `guid` use the framework's formula too, `impact + (5 - effort)` plus half of each dependent's score. The two scales differ (about 1 to 9 against 5 to 30 before boosts), so work added by hand nearly always outranked the framework's. Standalone scoring is unchanged.
 - **Done when:** For a manifest exported by the framework, the Priority shown on GitHub matches the framework's order; the shared fixture pins it on both sides; and a standalone manifest scores exactly as before.
 
 #### R39 - Give every plan and its receipt one unique human-readable name

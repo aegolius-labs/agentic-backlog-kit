@@ -92,6 +92,8 @@ Impact*2 + BusinessValue*2 + EnablerValue + (6-Effort)
 
 For each prerequisite, the engine adds 25% of every direct dependent's final score. It evaluates the acyclic dependency graph from dependents back to prerequisites, then emits a topological order whose ready queue is sorted by descending final score and stable item ID.
 
+In a manifest that carries any `framework_score` from aio-agentic-sdlc, those items keep that score and every other item uses the framework's formula, `Impact + (5-Effort)` plus 50% of each direct dependent's final score, so all of them share one scale.
+
 Completed items score zero. Blocked or unrefined items are not executable. Sprint planning considers only Story, Bug, and Task by default, never schedules a dependent before its prerequisite, and never exceeds capacity.
 
 ## Safety boundary

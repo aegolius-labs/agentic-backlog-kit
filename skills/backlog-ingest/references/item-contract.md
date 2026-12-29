@@ -30,7 +30,7 @@ python <plugin-root>/scripts/backlog.py validate
 Optional canonical GUID:
 
 - `guid` links an item to the aio-agentic-sdlc Intention DAG node it projects. Supply it only when that framework hands the work over; standalone use owns no Intention DAG and leaves it out.
-- `framework_score` is the score that framework computed for an item it handed over; only an item with a `guid` may carry it, and while the item is open its Priority is exactly that score. Never invent or edit it.
+- `framework_score` is the score that framework computed for an item it handed over; only an item with a `guid` may carry it, and while the item is open its Priority is exactly that score. Every other item in that manifest is then scored on the same scale, from Impact, Effort and dependencies alone. Never invent or edit it.
 - It must be a canonical lowercase UUID exactly as `str(UUID(value))` renders it, unique across the manifest, and it needs `schema_version` 2. The kit reads version 1 manifests and writes them back as version 2.
 - Never invent one. A GUID that points at no Intention DAG node is worse than none.
 

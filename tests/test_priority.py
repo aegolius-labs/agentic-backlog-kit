@@ -105,6 +105,32 @@ class FrameworkScoreTests(unittest.TestCase):
         # No kit dependency boost is added on top: the framework already did.
         self.assertEqual(6.0, scores["SDLC-1"])
 
+    def test_work_added_by_hand_is_scored_on_the_frameworks_scale(self) -> None:
+        data = manifest(
+            self._exported("SDLC-1", 8.0),
+            item("T-LOW", impact=1, effort=3, business_value=5, enabler_value=5),
+            item("T-HIGH", impact=5, effort=1),
+            item("T-FIRST", impact=2, effort=2),
+            item("T-THEN", impact=4, effort=1, depends_on=["T-FIRST"]),
+        )
+        data["schema_version"] = 2
+
+        ranked = prioritize(data)
+
+        # impact + (5 - effort), and half of what waits on it.
+        self.assertEqual(
+            {"SDLC-1": 8.0, "T-LOW": 3, "T-HIGH": 9, "T-FIRST": 9, "T-THEN": 8},
+            {entry.id: entry.priority_score for entry in ranked},
+        )
+
+    def test_the_scale_stays_when_the_frameworks_work_is_done(self) -> None:
+        data = manifest(
+            self._exported("SDLC-1", 8.0, status="Done"), item("T-1", impact=5, effort=1)
+        )
+        data["schema_version"] = 2
+
+        self.assertEqual(9, prioritize(data)[1].priority_score)
+
     def test_done_exported_work_still_scores_zero(self) -> None:
         data = manifest(self._exported("SDLC-1", 6.0, status="Done"))
         data["schema_version"] = 2
