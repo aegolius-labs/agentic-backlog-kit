@@ -43,6 +43,9 @@ class SyncPlan:
     held_remote_edits: list[dict[str, Any]] = field(default_factory=list)
     overwrite_remote_edits: list[str] = field(default_factory=list)
     issue_closures: list[dict[str, Any]] = field(default_factory=list)
+    # Links GitHub holds between two manifest items that the kit never
+    # declared, so it leaves them alone.
+    undeclared_links: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def priority_only(self) -> bool:
@@ -59,6 +62,7 @@ class SyncPlan:
             "held_remote_edits": self.held_remote_edits,
             "overwrite_remote_edits": self.overwrite_remote_edits,
             "issue_closures": self.issue_closures,
+            "undeclared_links": self.undeclared_links,
             "action_count": len(self.actions),
             "actions": [action.as_dict() for action in self.actions],
         }
@@ -313,6 +317,35 @@ def render_issue_body(item: dict[str, Any]) -> str:
     )
 
 
+def _declared_links(body: str | None) -> tuple[str | None, set[str]]:
+    """The parent and dependencies the kit last wrote into an issue body.
+
+    They are what separates a link the manifest dropped from one it never had:
+    a person's own link, or one adoption could not express. A body without the
+    kit's metadata declares nothing.
+    """
+
+    _, heading, metadata = (body or "").replace("\r\n", "\n").rpartition(
+        "## Backlog metadata\n"
+    )
+    if not heading:
+        return None, set()
+    values = {"Parent": "", "Depends on": ""}
+    for line in metadata.splitlines():
+        name, separator, value = line.removeprefix("- ").partition(": ")
+        if separator and name in values:
+            values[name] = value.strip()
+    parent = values["Parent"]
+    return (
+        parent if parent and parent != "None" else None,
+        {
+            dependency.strip()
+            for dependency in values["Depends on"].split(",")
+            if dependency.strip() and dependency.strip() != "None"
+        },
+    )
+
+
 # GitHub refuses anything longer, which would stop an apply partway through.
 MAX_TITLE_LENGTH = 256
 MAX_BODY_LENGTH = 65_536
@@ -552,6 +585,7 @@ def _plan_digest(
     held_remote_edits: list[dict[str, Any]] | None = None,
     overwrite_remote_edits: list[str] | None = None,
     issue_closures: list[dict[str, Any]] | None = None,
+    undeclared_links: list[dict[str, Any]] | None = None,
 ) -> str:
     payload = {
         "actions": [action.as_dict() for action in actions],
@@ -565,6 +599,8 @@ def _plan_digest(
     if issue_closures:
         # Added only when present, so a plan without one keeps its digest.
         payload["issue_closures"] = issue_closures
+    if undeclared_links:
+        payload["undeclared_links"] = undeclared_links
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -712,7 +748,8 @@ def _completed_parents(
 ) -> dict[str, dict[str, Any]]:
     """Return open parents whose every child is closed on GitHub (S-R10-2).
 
-    Children are the manifest items naming the parent. A parent with no
+    Children are the manifest items naming the parent, and those GitHub places
+    under it while the manifest gives them no parent. A parent with no
     children, a child not yet on GitHub, or any open child is never proposed:
     closing is supported only by the evidence of every child's closure. Maps
     each proposed parent to the observed state of its children, which the
@@ -723,6 +760,10 @@ def _completed_parents(
     for item in data["items"]:
         if item["parent"]:
             children.setdefault(item["parent"], []).append(item["id"])
+        else:
+            observed_parent = remote_by_id.get(item["id"], {}).get("parent_abk_id")
+            if observed_parent in local_by_id:
+                children.setdefault(observed_parent, []).append(item["id"])
     proposed: dict[str, dict[str, Any]] = {}
     for parent_id in sorted(children):
         parent_remote = remote_by_id.get(parent_id)
@@ -913,6 +954,7 @@ def build_sync_plan(
     transition_actions: list[SyncAction] = []
     relationship_actions: list[SyncAction] = []
     removal_actions: list[SyncAction] = []
+    undeclared_links: list[dict[str, Any]] = []
     held_remote_edits: list[dict[str, Any]] = []
 
     for item_id in sorted(local_by_id):
@@ -1073,10 +1115,23 @@ def build_sync_plan(
 
         current_parent = remote.get("parent_abk_id") if remote else None
         # S-R10-3: a link the manifest no longer declares is removed, but only
-        # when both ends are manifest items. A link to anything else, managed
-        # elsewhere or not managed at all, is never touched. A changed parent
-        # needs no removal: set_parent replaces it.
+        # when both ends are manifest items and the kit declared it before. A
+        # link to anything else, managed elsewhere or not managed at all, is
+        # never touched, and one the kit never declared is kept and reported. A
+        # changed parent needs no removal: set_parent replaces it.
+        declared_parent, declared_dependencies = _declared_links(
+            remote.get("body") if remote else None
+        )
         if (
+            remote is not None
+            and current_parent in local_by_id
+            and item["parent"] is None
+            and current_parent != declared_parent
+            # GitHub cannot hold the reverse of a link it is about to get.
+            and local_by_id[current_parent]["parent"] != item_id
+        ):
+            undeclared_links.append({"item_id": item_id, "parent": current_parent})
+        elif (
             remote is not None
             and current_parent in local_by_id
             and item["parent"] is None
@@ -1115,6 +1170,14 @@ def build_sync_plan(
         )
         for dependency in sorted(current_dependencies - set(item["depends_on"])):
             if remote is None or dependency not in local_by_id:
+                continue
+            if (
+                dependency not in declared_dependencies
+                and item_id not in local_by_id[dependency]["depends_on"]
+            ):
+                undeclared_links.append(
+                    {"item_id": item_id, "depends_on": dependency}
+                )
                 continue
             removal_actions.append(
                 SyncAction(
@@ -1163,12 +1226,14 @@ def build_sync_plan(
 
     actions = (
         creates
+        # Removals precede updates because the body records which links the kit
+        # declared: an apply that stopped in between would forget them. They
+        # precede additions so that reversing a dependency never asks GitHub to
+        # hold both directions, which it refuses as a cycle.
+        + removal_actions
         + updates
         + project_actions
         + transition_actions
-        # Removals precede additions so that reversing a dependency never asks
-        # GitHub to hold both directions, which it refuses as a cycle.
-        + removal_actions
         + relationship_actions
         + closure_actions
     )
@@ -1189,6 +1254,7 @@ def build_sync_plan(
             held_remote_edits,
             normalized_overwrites,
             issue_closures,
+            undeclared_links,
         ),
         manifest_fingerprint=manifest_fingerprint,
         snapshot_fingerprint=snapshot_fingerprint,
@@ -1197,6 +1263,7 @@ def build_sync_plan(
         held_remote_edits=held_remote_edits,
         overwrite_remote_edits=normalized_overwrites,
         issue_closures=issue_closures,
+        undeclared_links=undeclared_links,
     )
 
 
@@ -1240,6 +1307,7 @@ def apply_plan(
         plan.held_remote_edits,
         plan.overwrite_remote_edits,
         plan.issue_closures,
+        plan.undeclared_links,
     ) != plan.digest:
         raise ApplyAuthorizationError("Sync plan changed after validation")
     if manifest is None or remote_snapshot is None:
@@ -1368,6 +1436,11 @@ def sync_plan_from_dict(data: dict[str, Any]) -> SyncPlan:
         not isinstance(entry, dict) for entry in issue_closures
     ):
         raise ManifestError("Sync plan issue_closures must be a list of objects")
+    undeclared_links = data.get("undeclared_links", [])
+    if not isinstance(undeclared_links, list) or any(
+        not isinstance(entry, dict) for entry in undeclared_links
+    ):
+        raise ManifestError("Sync plan undeclared_links must be a list of objects")
     if (
         not isinstance(digest, str)
         or not isinstance(manifest_fingerprint, str)
@@ -1382,6 +1455,7 @@ def sync_plan_from_dict(data: dict[str, Any]) -> SyncPlan:
             held_remote_edits,
             overwrite_remote_edits,
             issue_closures,
+            undeclared_links,
         )
         != digest
     ):
@@ -1396,4 +1470,5 @@ def sync_plan_from_dict(data: dict[str, Any]) -> SyncPlan:
         held_remote_edits=held_remote_edits,
         overwrite_remote_edits=overwrite_remote_edits,
         issue_closures=issue_closures,
+        undeclared_links=undeclared_links,
     )

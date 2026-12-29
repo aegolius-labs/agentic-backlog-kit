@@ -9,7 +9,7 @@ An issue is unmanaged until its body carries `<!-- agentic-backlog-kit:id=ITEM_I
 | `id` | `GH-<issue number>` — already unique and permanent in the repository |
 | `title` | The issue title |
 | `description` | The existing body, or the title when the body is empty |
-| `type` | The native issue type or `type:` label, mapped into the manifest's hierarchy |
+| `type` | The native issue type; else one type label (`type:X`, `kind/X`, or a bare `bug`, `defect`, `epic`, `story`, `task` or `chore`); else `Task` |
 | `status` | The first done status for a closed issue; otherwise `Inbox` |
 | `maturity` | `idea` — an adopted issue has not been refined by this backlog |
 | scores | Neutral (3), enabler value 0 |
@@ -33,7 +33,9 @@ A relationship is proposed only when the manifest can express it. Everything els
 | Related issue marked but not recorded in the manifest | Withheld — reconcile first, then re-plan |
 | Dependency that would close a cycle | Withheld — the earlier edge wins, deterministically by item id |
 
-A repository whose issue types fall outside the hierarchy adopts as `Task` throughout, and `Task` cannot parent `Task`, so its whole structure reports as withheld. That is the strict ladder being honest, not a defect to work around.
+An issue that states no type the manifest knows, but has sub-issues in the same adoption, is proposed with the lowest type that can hold them: `Story` over a `Task`, `Feature` over a `Story` or `Bug`. A stated type is never changed. Tell the user which types were proposed this way, since they can correct them with `item-update` after adopting.
+
+A withheld relationship stays on GitHub. Synchronization never removes a link the kit did not declare; it lists it under `undeclared_links`.
 
 The plan records which mode built it. `import-apply` re-reads the repository the same way and rebuilds with the same setting before comparing digests, so a plan whose mode was edited after review is refused rather than applied.
 
