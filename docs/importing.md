@@ -73,12 +73,11 @@ A relationship into another repository is withheld with its reason rather than
 matched: one manifest models one repository, and an issue number means nothing
 outside its own.
 
-Flattening was not merely incomplete, it was a divergence: an adopted issue kept
-its GitHub structure while the manifest said it had none. Synchronization was
-additive then and never reconciled the two; since S-R10-3 it proposes removing
-links between manifest items that the manifest does not declare, so a flattened
-adoption would see its structure proposed for removal. Inferring the structure is what makes the manifest agree
-with the repository it adopted.
+Without inference the manifest says an adopted issue has no structure while
+GitHub holds one. Synchronization keeps those links and lists them in each plan
+under `undeclared_links`, but the kit ranks and sequences the work without them.
+Inferring the structure is what makes the manifest agree with the repository it
+adopted.
 
 ### What gets proposed, and what gets withheld
 
@@ -96,10 +95,17 @@ own rules allow. Everything else is dropped and reported under
 | Related issue carries a marker the manifest does not record | Withheld — run `import-reconcile` first, then re-plan |
 | A dependency that would close a cycle | Withheld — the earlier edge wins, deterministically by item id |
 
-Nothing is forced. A repository whose issue types do not match the manifest's
-hierarchy adopts as `Task` throughout, and `Task` cannot parent `Task`, so its
-structure is reported as withheld rather than invented. That is the honest
-outcome, and it is the same strict-ladder constraint R24 is open about.
+Nothing is forced, and a withheld link stays on GitHub: synchronization never
+removes a link the kit did not declare.
+
+An issue's type comes from its native type, or else from one type label:
+`type:X`, `kind/X`, or a bare `bug`, `defect`, `epic`, `story`, `task` or
+`chore`. A bare `feature` or `enhancement` is not used, because it usually means
+a request rather than the kit's Feature. An issue with neither adopts as `Task`,
+unless it has sub-issues in the same adoption. Then it is proposed with the
+lowest type that can hold them, such as `Story` over a `Task`. A personal
+account has no native issue types, so without this its whole structure was
+withheld.
 
 The plan records which mode built it. `import-apply` re-reads the repository
 the same way and rebuilds the plan with the same setting before comparing
@@ -148,10 +154,8 @@ abk import-reconcile
 This records the stranded markers in the manifest under the ids GitHub is
 already using. It touches nothing on GitHub, because GitHub is already correct.
 
-Pass `--infer-relationships` here too. Recovery without it produces exactly the
-divergence relationship inference exists to prevent: the item claims no parent
-while GitHub still holds one, and the next synchronization would propose removing
-that link. Recovery resolves against the ids it is about to write as well as the
+Pass `--infer-relationships` here too. Without it the recovered item claims no parent
+while GitHub still holds one, and the kit ranks it without that link. Recovery resolves against the ids it is about to write as well as the
 manifest, because one stranded issue can be the parent of another.
 
 This is not hypothetical: the first live adoption hit exactly this, and the

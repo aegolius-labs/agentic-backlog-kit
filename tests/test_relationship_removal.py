@@ -13,7 +13,13 @@ from agentic_backlog_kit.api_benchmark import SimulatedGitHub
 from agentic_backlog_kit.capabilities import ACTION_CAPABILITIES
 from agentic_backlog_kit.github import GitHubPlanExecutor, GitHubService
 from agentic_backlog_kit.snapshot import GitHubSnapshotReader
-from agentic_backlog_kit.sync import SyncAction, apply_plan, build_sync_plan
+from agentic_backlog_kit.sync import (
+    SyncAction,
+    apply_plan,
+    build_sync_plan,
+    render_issue_body,
+    sync_plan_from_dict,
+)
 from agentic_backlog_kit.verification import verify_sync_apply
 
 from tests.helpers import item, manifest
@@ -36,6 +42,12 @@ def _remote(item_id: str, number: int, **extra) -> dict:
     return base
 
 
+def _wrote(**declared) -> str:
+    """The body the kit writes for an item that declares these links."""
+
+    return render_issue_body(item("X", **declared))
+
+
 def _removals(plan) -> list[SyncAction]:
     return [a for a in plan.actions if a.kind.startswith("issue.remove_")]
 
@@ -44,7 +56,10 @@ class RelationshipRemovalPlanningTests(unittest.TestCase):
     def test_a_dropped_parent_is_removed_with_its_restore_record(self) -> None:
         data = manifest(item("S-1", item_type="Story"), item("T-1"))
         snapshot = {
-            "issues": [_remote("S-1", 1), _remote("T-1", 2, parent_abk_id="S-1")]
+            "issues": [
+                _remote("S-1", 1),
+                _remote("T-1", 2, parent_abk_id="S-1", body=_wrote(parent="S-1")),
+            ]
         }
 
         [removal] = _removals(build_sync_plan(data, snapshot))
@@ -84,7 +99,15 @@ class RelationshipRemovalPlanningTests(unittest.TestCase):
     def test_a_dropped_dependency_is_removed_with_its_restore_record(self) -> None:
         data = manifest(item("T-1"), item("T-2"))
         snapshot = {
-            "issues": [_remote("T-1", 1), _remote("T-2", 2, depends_on_abk_ids=["T-1"])]
+            "issues": [
+                _remote("T-1", 1),
+                _remote(
+                    "T-2",
+                    2,
+                    depends_on_abk_ids=["T-1"],
+                    body=_wrote(depends_on=["T-0", "T-1"]),
+                ),
+            ]
         }
 
         [removal] = _removals(build_sync_plan(data, snapshot))
@@ -113,6 +136,66 @@ class RelationshipRemovalPlanningTests(unittest.TestCase):
         }
 
         self.assertEqual([], _removals(build_sync_plan(data, snapshot)))
+
+    def test_links_the_kit_never_declared_are_kept_and_reported(self) -> None:
+        data = manifest(item("S-1", item_type="Story"), item("T-1"), item("T-2"))
+        for body in ("", "Written by a person", _wrote(), _wrote().replace("\n", "\r\n")):
+            with self.subTest(body=body[:20]):
+                snapshot = {
+                    "issues": [
+                        _remote("S-1", 1),
+                        _remote("T-1", 2, parent_abk_id="S-1", body=body),
+                        _remote("T-2", 3, depends_on_abk_ids=["T-1"], body=body),
+                    ]
+                }
+
+                plan = build_sync_plan(data, snapshot)
+
+                self.assertEqual([], _removals(plan))
+                self.assertEqual(
+                    [
+                        {"item_id": "T-1", "parent": "S-1"},
+                        {"item_id": "T-2", "depends_on": "T-1"},
+                    ],
+                    plan.undeclared_links,
+                )
+                self.assertEqual(plan, sync_plan_from_dict(plan.as_dict()))
+
+    def test_a_parent_stays_open_while_an_undeclared_sub_issue_is_open(self) -> None:
+        data = manifest(
+            item("S-1", item_type="Story"),
+            item("T-1", parent="S-1", status="Done"),
+            item("T-2"),
+        )
+
+        def closures(state: str) -> list[str]:
+            issues = [
+                _remote("S-1", 1),
+                _remote("T-1", 2, parent_abk_id="S-1", state="closed"),
+                _remote("T-2", 3, parent_abk_id="S-1", state=state),
+            ]
+            plan = build_sync_plan(data, {"issues": issues})
+            return [a.item_id for a in plan.actions if a.kind == "issue.close_parent"]
+
+        self.assertEqual([], closures("open"))
+        self.assertEqual(["S-1"], closures("closed"))
+
+    def test_an_interrupted_removal_is_still_known_to_be_one(self) -> None:
+        data = manifest(item("S-1", item_type="Story"), item("T-1"))
+        remote = _remote("T-1", 2, parent_abk_id="S-1", body=_wrote(parent="S-1"))
+
+        kinds = [
+            action.kind
+            for action in build_sync_plan(
+                data, {"issues": [_remote("S-1", 1), remote]}
+            ).actions
+            if action.item_id == "T-1"
+        ]
+
+        # The body is what says the kit declared the link, so it goes last.
+        self.assertLess(
+            kinds.index("issue.remove_parent"), kinds.index("issue.update")
+        )
 
     def test_declared_links_are_kept(self) -> None:
         data = manifest(

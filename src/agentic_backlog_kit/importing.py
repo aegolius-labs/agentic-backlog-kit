@@ -47,6 +47,21 @@ TYPE_ALIASES = {
     "chore": "Task",
 }
 
+# Labels people use for the type where GitHub has no issue types, which is
+# always so on a personal account. A bare "feature" or "enhancement" usually
+# means a request, not the kit's container, so only a prefixed one counts.
+BARE_TYPE_LABELS = {
+    "initiative",
+    "epic",
+    "story",
+    "user story",
+    "bug",
+    "defect",
+    "task",
+    "chore",
+}
+TYPE_LABEL_PREFIXES = {"type", "kind"}
+
 
 @dataclass(frozen=True, slots=True)
 class ImportAction:
@@ -103,12 +118,58 @@ def proposed_item_id(number: int) -> str:
     return f"{ITEM_ID_PREFIX}{number}"
 
 
-def _resolve_type(raw: str | None, hierarchy_types: set[str]) -> str:
-    if raw:
-        mapped = TYPE_ALIASES.get(str(raw).strip().casefold())
-        if mapped and mapped in hierarchy_types:
-            return mapped
-    return DEFAULT_IMPORT_TYPE
+def _stated_type(issue: dict[str, Any], hierarchy_types: set[str]) -> str | None:
+    """The type the issue states, natively or by label, if the manifest has it.
+
+    Labels that name two different types state nothing.
+    """
+
+    mapped = TYPE_ALIASES.get(str(issue.get("type") or "").strip().casefold())
+    if mapped in hierarchy_types:
+        return mapped
+    found: set[str] = set()
+    for label in issue.get("labels") or []:
+        name = str(label).strip().casefold()
+        prefix, separator, value = name.replace("/", ":", 1).partition(":")
+        if separator and prefix.strip() in TYPE_LABEL_PREFIXES:
+            name = value.strip()
+        elif name not in BARE_TYPE_LABELS:
+            continue
+        mapped = TYPE_ALIASES.get(name)
+        if mapped in hierarchy_types:
+            found.add(mapped)
+    return found.pop() if len(found) == 1 else None
+
+
+def _raise_untyped_parents(
+    adopted: list[tuple[dict[str, Any], dict[str, Any]]],
+    untyped: set[str],
+    hierarchy: list[list[str]],
+    levels: dict[str, int],
+) -> None:
+    """Give an issue with no stated type the lowest type that fits its sub-issues.
+
+    Without it, an untyped issue and its sub-issues all adopt as `Task`, and no
+    parent can be kept. An issue that states a type keeps it.
+    """
+
+    by_number = {int(issue["number"]): item for issue, item in adopted}
+    children: dict[str, list[dict[str, Any]]] = {}
+    for issue, item in adopted:
+        related = issue.get("parent_issue")
+        if not related or related.get("repository"):
+            continue
+        parent = by_number.get(int(related["number"]))
+        if parent is not None and parent["id"] in untyped:
+            children.setdefault(parent["id"], []).append(item)
+
+    parents = [item for _, item in adopted if item["id"] in children]
+    # Each pass settles one more level, and a type only ever moves up.
+    for _ in hierarchy:
+        for parent in parents:
+            level = min(levels[child["type"]] for child in children[parent["id"]]) - 1
+            if 0 <= level < levels[parent["type"]]:
+                parent["type"] = hierarchy[level][0]
 
 
 def _resolve_status(state: str, workflow: dict[str, Any]) -> str:
@@ -374,6 +435,7 @@ def build_import_plan(
     adopted: list[tuple[dict[str, Any], dict[str, Any]]] = []
     skipped: dict[str, str] = {}
     proposed_ids: set[str] = set()
+    untyped: set[str] = set()
 
     for issue in sorted(unmanaged_issues, key=lambda value: int(value["number"])):
         number = int(issue["number"])
@@ -406,10 +468,13 @@ def build_import_plan(
             )
             continue
 
+        stated_type = _stated_type(issue, hierarchy_types)
+        if stated_type is None:
+            untyped.add(item_id)
         item = {
             "id": item_id,
             "title": title,
-            "type": _resolve_type(issue.get("type"), hierarchy_types),
+            "type": stated_type or DEFAULT_IMPORT_TYPE,
             "description": _import_description(issue),
             "acceptance_criteria": [],
             "parent": None,
@@ -449,6 +514,7 @@ def build_import_plan(
 
     withheld_relationships: dict[str, list[str]] = {}
     if infer_relationships:
+        _raise_untyped_parents(adopted, untyped, hierarchy, levels)
         withheld_relationships = _infer_relationships(data, adopted, levels)
 
     # Validate the manifest the plan intends to produce before offering it.
@@ -545,6 +611,8 @@ def apply_import_plan(
         manifest,
         unmanaged_issues,
         include={int(action.payload["number"]) for action in plan.actions},
+        # Every issue here was reviewed, a duplicate title included.
+        allow_duplicate_titles=True,
         infer_relationships=plan.infer_relationships,
     )
     if fresh.digest != plan.digest:
@@ -644,9 +712,8 @@ def reconcile_orphans(
     `infer_relationships` recovers the sub-issue parent and `blocked by` set
     GitHub records for each orphan, under the same rules adoption uses. Without
     it a recovered item claims no structure while GitHub still holds one, and
-    because synchronization is additive nothing ever reconciles that - the same
-    divergence adoption stopped producing. It stays opt-in on the same terms,
-    because it is the same extra batched read.
+    synchronization only reports that link as undeclared. It stays opt-in on the
+    same terms, because it is the same extra batched read.
 
     Recovery never writes to GitHub either way. GitHub is already correct.
     """
@@ -676,12 +743,16 @@ def reconcile_orphans(
 
     recovered: list[dict[str, Any]] = []
     pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    untyped: set[str] = set()
     for issue in orphans:
         title = str(issue.get("title") or "").strip()
+        stated_type = _stated_type(issue, hierarchy_types)
+        if stated_type is None:
+            untyped.add(issue["abk_id"])
         item = {
             "id": issue["abk_id"],
             "title": title or issue["abk_id"],
-            "type": _resolve_type(issue.get("type"), hierarchy_types),
+            "type": stated_type or DEFAULT_IMPORT_TYPE,
             "description": _import_description(issue),
             "acceptance_criteria": [],
             "parent": None,
@@ -709,6 +780,7 @@ def reconcile_orphans(
 
     withheld: dict[str, list[str]] = {}
     if infer_relationships:
+        _raise_untyped_parents(pairs, untyped, hierarchy, levels)
         # One stranded issue can be the parent of another, so the ids this pass
         # is about to write must already be resolvable by marker.
         withheld = _infer_relationships(

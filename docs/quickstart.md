@@ -213,7 +213,7 @@ and check these fields before you confirm anything:
   `issue.create`, `project.add_item`, and then the parent and dependency links.
   Kinds that remove or close something are the ones to read closely:
   - `issue.remove_parent` and `issue.remove_dependency` remove a link the
-    manifest no longer declares, and carry a `restore` record that puts it back;
+    kit declared and the manifest has since dropped, and carry a `restore` record that puts it back;
   - `issue.close_parent` closes a parent whose children are all closed.
 - **`name`**, a readable label shared by the plan and its receipt. Choose your
   own with `--name add-login-stories`; it must be new among the plans

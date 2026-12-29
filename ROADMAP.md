@@ -466,7 +466,7 @@ The gate on anyone other than the maintainer using the kit.
 - **Stories:**
   - S-R10-1 - the skills tell agents to link each PR to the kit issues it completes with a closing keyword.
   - S-R10-2 - propose closing a parent once every child is closed, through plan, digest confirmation, apply, and receipt.
-  - S-R10-3 - remove parent and dependency links the manifest no longer declares, between kit-managed issues only, with recovery information; amend the authority model in the same change.
+  - S-R10-3 - remove parent and dependency links the manifest no longer declares, between kit-managed issues only, with recovery information; amend the authority model in the same change. Narrowed 2026-12-29: only a link the kit itself declared, recorded in the issue body, is removed. Any other link is kept and listed in the plan, because a link the manifest never held is not one it dropped.
   - S-R10-4 - a plan made only of Priority field updates is recognized by the engine and applied without a separate confirmation. The owner pre-authorized this on 2026-09-24.
 - **Done when:** All four stories are verified, and no path closes, deletes, or archives an issue because it is absent from the manifest.
 

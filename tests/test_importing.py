@@ -86,6 +86,29 @@ class InferenceTests(unittest.TestCase):
 
         self.assertEqual("Story", plan.items[0]["type"])
 
+    def test_reads_the_type_from_common_labels(self) -> None:
+        for labels, expected in (
+            (["p1", "Bug"], "Bug"),
+            (["kind/bug"], "Bug"),
+            (["type: feature"], "Feature"),
+            (["epic"], "Epic"),
+            # A bare "feature" is usually a request, not a container.
+            (["feature"], "Task"),
+            (["enhancement"], "Task"),
+            (["bug", "epic"], "Task"),
+            (["area:bug"], "Task"),
+        ):
+            with self.subTest(labels=labels):
+                [adopted] = build_import_plan(
+                    manifest(), [_issue(7, labels=labels)]
+                ).items
+                self.assertEqual(expected, adopted["type"])
+
+    def test_a_native_type_wins_over_a_label(self) -> None:
+        issue = _issue(7, issue_type="Story", labels=["bug"])
+
+        self.assertEqual("Story", build_import_plan(manifest(), [issue]).items[0]["type"])
+
     def test_falls_back_for_a_type_the_manifest_does_not_know(self) -> None:
         plan = build_import_plan(manifest(), [_issue(7, issue_type="Theme")])
 
@@ -162,6 +185,22 @@ class DuplicateTests(unittest.TestCase):
         )
 
         self.assertEqual(["GH-7"], [entry["id"] for entry in plan.items])
+
+    def test_a_reviewed_duplicate_title_can_be_applied(self) -> None:
+        data = manifest(item("T-1", title="Fix the thing"))
+        issues = [_issue(7, title="Fix the thing")]
+        plan = build_import_plan(data, issues, allow_duplicate_titles=True)
+        adopted: list[int] = []
+
+        apply_import_plan(
+            plan,
+            executor=lambda action: adopted.append(action.payload["number"]),
+            confirmation=plan.digest,
+            manifest=data,
+            unmanaged_issues=issues,
+        )
+
+        self.assertEqual([7], adopted)
 
     def test_merging_twice_is_refused(self) -> None:
         data = manifest()
@@ -466,6 +505,57 @@ class RelationshipInferenceTests(unittest.TestCase):
             "the hierarchy does not allow", plan.withheld_relationships["GH-8"][0]
         )
 
+    def test_an_untyped_parent_takes_the_type_its_sub_issues_need(self) -> None:
+        plan = build_import_plan(
+            manifest(),
+            [
+                _related_issue(1),
+                _related_issue(2, parent=_related(1)),
+                _related_issue(3, parent=_related(2)),
+                _related_issue(4),
+                _related_issue(5, issue_type="Bug", parent=_related(4)),
+                _related_issue(6, parent=_related(4)),
+            ],
+            infer_relationships=True,
+        )
+
+        self.assertEqual(
+            [
+                ("Feature", None),
+                ("Story", "GH-1"),
+                ("Task", "GH-2"),
+                ("Feature", None),
+                ("Bug", "GH-4"),
+                ("Task", "GH-4"),
+            ],
+            [(entry["type"], entry["parent"]) for entry in plan.items],
+        )
+        self.assertEqual({}, plan.withheld_relationships)
+
+    def test_a_stated_type_is_never_changed_to_fit_a_sub_issue(self) -> None:
+        plan = build_import_plan(
+            manifest(),
+            [
+                _related_issue(7, issue_type="Task"),
+                _related_issue(8, parent=_related(7)),
+            ],
+            infer_relationships=True,
+        )
+
+        self.assertEqual(["Task", "Task"], [entry["type"] for entry in plan.items])
+        self.assertIn("GH-8", plan.withheld_relationships)
+
+    def test_sub_issues_deeper_than_the_hierarchy_are_withheld(self) -> None:
+        chain = [_related_issue(1)] + [
+            _related_issue(number, parent=_related(number - 1))
+            for number in range(2, 8)
+        ]
+
+        plan = build_import_plan(manifest(), chain, infer_relationships=True)
+
+        self.assertEqual("Initiative", plan.items[2]["type"])
+        self.assertTrue(plan.withheld_relationships)
+
     def test_proposes_a_task_directly_under_a_feature(self) -> None:
         plan = build_import_plan(
             manifest(),
@@ -652,6 +742,22 @@ class OrphanRelationshipRecoveryTests(unittest.TestCase):
 
         by_id = {entry["id"]: entry for entry in recovered}
         self.assertEqual("GH-7", by_id["GH-8"]["parent"])
+        self.assertEqual({}, withheld)
+
+    def test_an_untyped_orphan_takes_the_type_its_sub_issues_need(self) -> None:
+        _, recovered, withheld = reconcile_orphans(
+            manifest(),
+            [
+                self._marked("GH-7", 7),
+                self._marked("GH-8", 8, parent=_related(7, "GH-7")),
+            ],
+            infer_relationships=True,
+        )
+
+        self.assertEqual(
+            [("Story", None), ("Task", "GH-7")],
+            [(entry["type"], entry["parent"]) for entry in recovered],
+        )
         self.assertEqual({}, withheld)
 
     def test_recovers_the_dependencies_github_records(self) -> None:

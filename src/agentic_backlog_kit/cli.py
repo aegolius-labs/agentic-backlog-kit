@@ -1292,6 +1292,7 @@ def _dispatch(args: argparse.Namespace) -> int:
                     "actions": len(plan.actions),
                     "priority_only": plan.priority_only,
                     "issue_closures": plan.issue_closures,
+                    "undeclared_links": plan.undeclared_links,
                 }
             )
         else:

@@ -53,6 +53,18 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- A sync no longer removes parent and "blocked by" links the kit never declared,
+  such as links a person added on GitHub or ones adoption could not express.
+  After adopting issues without types, which is every issue on a personal
+  account, the first sync proposed removing all of their sub-issue links. Such
+  links are now kept and listed in the plan as `undeclared_links`. A link the
+  kit declared and the manifest dropped is still removed.
+- Adoption reads the type from labels such as `bug`, `epic`, `type:X` and
+  `kind/X` when an issue has no native type; those issues all became Tasks. With
+  `--infer-relationships`, an issue with no type that has sub-issues gets the
+  lowest type that can hold them, so its structure is kept.
+- A plan made with `import-plan --allow-duplicate-titles` can be applied. It was
+  always refused as drifted.
 - A bug report is checked for the names of the project the person works in. The
   script now refuses the product's install folder as that project, which made it
   look for private names in the wrong place.
