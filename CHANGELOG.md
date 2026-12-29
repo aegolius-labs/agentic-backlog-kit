@@ -47,12 +47,16 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 - Composed with aio-agentic-sdlc, GitHub shows the framework's order (R38). An
   item exported with a `guid` may carry `framework_score` (Seam A
   `seam-a-work` v2); while it is open its Priority is exactly that score, with
-  no second dependency boost, and done work still scores zero. Items without a
-  `guid` score exactly as before, so standalone use does not change. The
+  no second dependency boost, and done work still scores zero. Standalone use
+  does not change. The
   shared fixture pins the score on both sides.
 
 ### Fixed
 
+- Work added by hand no longer outranks nearly everything aio-agentic-sdlc
+  exported. The two were scored on different scales in one Priority field. A
+  manifest that holds a `framework_score` now scores its other items with the
+  framework's formula; a manifest without one scores as before.
 - A sync no longer removes parent and "blocked by" links the kit never declared,
   such as links a person added on GitHub or ones adoption could not express.
   After adopting issues without types, which is every issue on a personal

@@ -21,6 +21,8 @@ When the selected item is handed to an agent to implement, tell it to link the p
 
 Default base score is `Impact*2 + BusinessValue*2 + EnablerValue + (6-Effort)`. Each prerequisite receives 25% of each direct dependent's final score. The final list is dependency-valid; completed items score zero, and blocked or unrefined items are not returned by `next`.
 
+When any item carries a `framework_score` from aio-agentic-sdlc, those items keep that score and the others use the framework's formula, `Impact + (5-Effort)` plus 50% of each direct dependent's final score. Business Value and Enabler Value then have no effect; say so if the user asks why changing them did nothing.
+
 Report IDs, concise titles, base/final scores, material dependency effects, the next executable item, and what it passed over. This workflow does not mutate GitHub.
 
 If the kit itself fails, contradicts its documentation or gives a wrong result, use `$report-aegolius-bug`.

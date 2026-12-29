@@ -7,6 +7,10 @@ from typing import Any
 from .manifest import validate_manifest
 
 
+# aio-agentic-sdlc's own dependency boost. Its base score is impact + (5 - effort).
+FRAMEWORK_DEPENDENCY_BOOST = 0.5
+
+
 @dataclass(frozen=True, slots=True)
 class ScoredItem:
     id: str
@@ -29,12 +33,20 @@ def _scores(data: dict[str, Any]) -> tuple[dict[str, float], dict[str, float]]:
     An open item exported by aio-agentic-sdlc with a ``framework_score`` scores
     exactly that: the framework already ordered it, dependency boost included,
     so the kit shows that order instead of ranking it a second time (R38).
+
+    The two formulas have different ranges, so in a manifest that carries any
+    ``framework_score``, on done work too, every other item is scored with the
+    framework's formula. Otherwise an item added by hand would nearly always
+    outrank the framework's work, whatever its impact.
     """
 
     items = {item["id"]: item for item in data["items"]}
     done_statuses = set(data["workflow"]["done_statuses"])
     weights = data["scoring"]["weights"]
     boost_factor = data["scoring"]["dependency_boost"]
+    composed = any("framework_score" in item for item in items.values())
+    if composed:
+        boost_factor = FRAMEWORK_DEPENDENCY_BOOST
 
     base_scores: dict[str, float] = {}
     dependents: dict[str, list[str]] = {item_id: [] for item_id in items}
@@ -43,6 +55,8 @@ def _scores(data: dict[str, Any]) -> tuple[dict[str, float], dict[str, float]]:
             base_scores[item_id] = 0.0
         elif "framework_score" in item:
             base_scores[item_id] = float(item["framework_score"])
+        elif composed:
+            base_scores[item_id] = float(item["impact"] + (5 - item["effort"]))
         else:
             base_scores[item_id] = (
                 item["impact"] * weights["impact"]

@@ -83,7 +83,7 @@ class SeamAWorkContractTests(unittest.TestCase):
         for item_id, framework_score in exported.items():
             self.assertEqual(framework_score, ranked[item_id])
 
-    def test_items_without_a_guid_keep_the_kit_scoring(self) -> None:
+    def test_hand_added_items_share_the_framework_scale_only_when_composed(self) -> None:
         fixture = _fixture()
         alone = deepcopy(fixture["base_manifest"])
         composed = validate_manifest(deepcopy(fixture["manifest"]))
@@ -91,7 +91,9 @@ class SeamAWorkContractTests(unittest.TestCase):
         standalone = {e.id: e.priority_score for e in prioritize(alone)}
         mixed = {e.id: e.priority_score for e in prioritize(composed)}
 
-        self.assertEqual(standalone["S-HAND"], mixed["S-HAND"])
+        self.assertEqual(13.0, standalone["S-HAND"])
+        # The framework's own formula: impact + (5 - effort).
+        self.assertEqual(5.0, mixed["S-HAND"])
 
 
 if __name__ == "__main__":
