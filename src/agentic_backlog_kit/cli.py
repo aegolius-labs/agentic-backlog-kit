@@ -75,6 +75,11 @@ from .mutations import (
     save_manifest,
     update_item,
 )
+from .onboarding import (
+    ignore_generated_files,
+    repository_from_remote,
+    require_repository_access,
+)
 from .naming import ReceiptFile, name_plan, plan_name
 from .priority import explain_next, prioritize, select_next
 from .schedule import (
@@ -224,10 +229,14 @@ def _parser() -> argparse.ArgumentParser:
         "init-plan", help="Discover or preview creation of the owner's Project"
     )
     init_plan.add_argument(
-        "--owner", required=True, help="organization or user that owns the repository"
+        "--owner",
+        help="organization or user that owns the repository (default: from the "
+        "clone's origin remote)",
     )
     init_plan.add_argument(
-        "--repository", required=True, help="repository name, without the owner"
+        "--repository",
+        help="repository name, without the owner (default: from the clone's "
+        "origin remote)",
     )
     init_plan.add_argument("--project-title", help="select or create this Project title")
     init_plan.add_argument(
@@ -820,16 +829,26 @@ def _dispatch(args: argparse.Namespace) -> int:
         path = Path(args.manifest)
         data = default_manifest(args.owner, args.repository, args.project_number)
         _write_json(path, data, force=args.force)
+        ignore_generated_files(path)
         _print_json({"manifest": str(path), "schema_version": data["schema_version"]})
         return 0
 
     if args.command == "init-plan":
+        if args.owner is None and args.repository is None:
+            args.owner, args.repository = repository_from_remote() or (None, None)
+        if args.owner is None or args.repository is None:
+            raise ManifestError(
+                "Pass both --owner and --repository. They can be left out together "
+                "only in a clone whose origin remote is on github.com"
+            )
         _require_bare_repository(args.owner, args.repository)
         if args.snapshot:
             discovery = read_json_file(args.snapshot, "Snapshot file")
         else:
+            transport = _transport(args.backend)
+            require_repository_access(transport, args.owner, args.repository)
             discovery = GitHubProjectDiscoveryReader(
-                _transport(args.backend),
+                transport,
                 owner=args.owner,
                 repository=args.repository,
                 project_title=args.project_title,
@@ -850,6 +869,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             _print_json(
                 {
                     "plan": args.output,
+                    "repository": f"{plan.owner}/{plan.repository}",
                     "name": payload["name"],
                     "digest": plan.digest,
                     "actions": len(plan.actions),
@@ -898,6 +918,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             plan.owner, plan.repository, result.project["number"]
         )
         _write_json(manifest_path, manifest, force=args.force)
+        gitignore = ignore_generated_files(manifest_path)
 
         # Creation returns identity, but GitHub may also create default fields/views.
         # Refresh those before proposing the separately reviewed scaffold plan.
@@ -916,6 +937,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         _print_json(
             {
                 "manifest": str(manifest_path),
+                "gitignore": gitignore,
                 "project": result.project,
                 **receipt_file.identity(),
                 "plan_digest": plan.digest,

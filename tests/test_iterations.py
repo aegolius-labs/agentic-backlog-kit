@@ -329,6 +329,32 @@ class IterationPlanningTests(unittest.TestCase):
         self.assertEqual([14], [entry["duration_days"] for entry in configuration["iterations"]])
         self.assertEqual(0, plan.actions[0].precondition["field"]["iteration_configuration"]["duration_days"])
 
+    def test_sprint_length_can_change_until_the_first_sprint_exists(self) -> None:
+        data = manifest()
+        data["workflow"]["iteration"] = {
+            "field": "Sprint",
+            "start_date": "2026-08-03",
+            "duration_days": 7,
+        }
+
+        empty = iteration_field(active=[], completed=[], duration=14)
+        empty["iteration_configuration"]["start_date"] = None
+
+        plan = build_iteration_plan(
+            data,
+            project_snapshot(empty),
+            target="Sprint 1",
+            as_of="2026-08-03",
+        )
+
+        replacement = plan.actions[0].payload["iteration_configuration"]
+        self.assertEqual(7, replacement["duration_days"])
+        self.assertEqual([7], [e["duration_days"] for e in replacement["iterations"]])
+        with self.assertRaisesRegex(ManifestError, "duration_days back to 14"):
+            build_iteration_plan(
+                data, project_snapshot(), target="@next", as_of="2026-08-20"
+            )
+
     def test_initializes_empty_field_for_deterministic_current_and_next_aliases(self) -> None:
         data = manifest()
         data["workflow"]["iteration"] = {

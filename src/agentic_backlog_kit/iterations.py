@@ -474,16 +474,13 @@ def build_iteration_plan(
     )
     active = configuration["iterations"]
     completed = configuration["completed_iterations"]
-    uninitialized = (
-        configuration["duration_days"] == 0
-        and configuration["start_date"] is None
-        and not active
-        and not completed
-    )
-    if configuration["duration_days"] != desired_duration and not uninitialized:
+    # Before the first sprint exists there is nothing a new length could move.
+    if configuration["duration_days"] != desired_duration and (active or completed):
         raise ManifestError(
             f"Project iteration duration {configuration['duration_days']} does not match "
-            f"manifest duration {desired_duration}; refusing an unsafe lifecycle update"
+            f"manifest duration {desired_duration}; refusing an unsafe lifecycle update. "
+            "Sprint length is fixed once the first sprint exists: set "
+            f"workflow.iteration.duration_days back to {configuration['duration_days']}"
         )
 
     if not active and not completed:

@@ -6,6 +6,50 @@ own, run on a fresh test repository from an outside user's point of view
 outside Aegolius Labs is still welcome to pilot it under this guide; that is a
 goal after 1.0.
 
+## Start
+
+You need Claude Code, Python 3.11 or later, Git, and the GitHub CLI logged in.
+
+1. Install the kit and give the login access to Projects. These run in any
+   terminal:
+
+   ```text
+   claude plugin marketplace add aegolius-labs/agentic-backlog-kit
+   claude plugin install agentic-backlog-kit@aegolius-labs-backlog
+   gh auth refresh -s project
+   ```
+
+2. Open a clone of your repository in a new Claude Code session, and paste:
+
+   > Set up a backlog for this repository with the backlog kit. Make sprints one
+   > week long. Then ask me what I want to build, add it as backlog items, and
+   > sync it to GitHub. Show me each plan before you apply it.
+
+   If the repository already has issues, add: "Adopt the issues it already has."
+
+3. Read each plan and approve it. A new Project takes about five: create the
+   Project, add its fields and views, finish its views, add the first sprint,
+   and create the issues.
+
+You are set up when Claude reports a converged sync and the issues are on the
+Project board. After that, these are the things to ask for:
+
+| When | Ask |
+| --- | --- |
+| Starting a sprint | "Plan this sprint. I have room for N effort points." |
+| Picking work | "What should I work on next, and why?" |
+| Something new comes up | "Add this to the backlog: ..." |
+| Ending the sprint | "Sync the backlog and tell me what is left in this sprint." |
+
+Whenever something confuses or stops you, open a
+[Pilot feedback](https://github.com/aegolius-labs/agentic-backlog-kit/issues/new?template=pilot_feedback.yml)
+issue. If the kit did something wrong, open a
+[bug report](https://github.com/aegolius-labs/agentic-backlog-kit/issues/new?template=bug_report.yml).
+The pilot is done when [these three things](#what-counts-as-success) are true.
+
+The [quickstart](quickstart.md) shows every command behind these steps, if you
+would rather run them yourself.
+
 ## What a pilot is
 
 Your team points the kit at one of its own GitHub repositories, manages a real
@@ -37,7 +81,9 @@ organization, including evaluating the kit for one, needs a commercial license
 first; see [COMMERCIAL.md](../COMMERCIAL.md). Such a team is not a pilot under
 this guide.
 
-## Timeline
+## Timeline for an outside team
+
+The owner's own pilot skips the calls.
 
 | Week | You do | We do |
 | --- | --- | --- |

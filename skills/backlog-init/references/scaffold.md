@@ -26,7 +26,7 @@ Missing views are created through GitHub's Project view REST endpoint (`/orgs/{l
 Commands:
 
 ```text
-python <plugin-root>/scripts/backlog.py init-plan --owner OWNER --repository REPO [--project-title TITLE] [--project-number N] --output .agentic-backlog/cache/bootstrap-plan.json
+python <plugin-root>/scripts/backlog.py init-plan [--owner OWNER --repository REPO] [--project-title TITLE] [--project-number N] --output .agentic-backlog/cache/bootstrap-plan.json
 python <plugin-root>/scripts/backlog.py init-apply --plan .agentic-backlog/cache/bootstrap-plan.json --confirm DIGEST --scaffold-plan .agentic-backlog/cache/scaffold-plan.json
 python <plugin-root>/scripts/backlog.py scaffold-snapshot --output .agentic-backlog/cache/scaffold.json
 python <plugin-root>/scripts/backlog.py scaffold-plan --snapshot .agentic-backlog/cache/scaffold.json --output .agentic-backlog/cache/scaffold-plan.json
