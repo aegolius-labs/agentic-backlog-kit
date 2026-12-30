@@ -38,7 +38,11 @@ PRODUCTS = (
 )
 # What these repositories declare between releases. It names a real, much older
 # release, so it says nothing about the copy that is running.
-UNSTAMPED_VERSIONS = {"agentic-backlog-kit": "0.2.0", "agentic-qa-kit": "0.1.0"}
+UNSTAMPED_VERSIONS = {
+    "agentic-backlog-kit": "0.2.0",
+    "agentic-product-playbook": "0.1.0",
+    "agentic-qa-kit": "0.1.0",
+}
 UNKNOWN_VERSION = "unknown"
 HOSTS = ("claude-code", "codex", "antigravity", "other", "none", "unknown")
 IMPACTS = ("blocked", "workaround", "minor")
