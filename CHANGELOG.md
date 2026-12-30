@@ -67,6 +67,8 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- A bug report about the playbook no longer names version 0.1.0 when it is
+  installed from a copy of the repository. It says the version is unknown.
 - Sprint length can be changed until the first sprint exists, as the quickstart
   says. After `scaffold-apply`, `iteration-plan` refused a new
   `duration_days` although no sprint could be affected.
