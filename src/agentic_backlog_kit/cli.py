@@ -105,6 +105,7 @@ from .sync import (
     ApplyAuthorizationError,
     apply_plan,
     build_sync_plan,
+    first_body_rewrites,
     compose_operational_state,
     sync_plan_from_dict,
 )
@@ -1209,6 +1210,10 @@ def _dispatch(args: argparse.Namespace) -> int:
                         "actions": len(plan.actions),
                         "unmanaged_issues": len(unmanaged),
                         "skipped": len(plan.skipped),
+                        "inferred_relationships": sum(
+                            bool(item["parent"]) + len(item["depends_on"])
+                            for item in plan.items
+                        ),
                         "withheld_relationships": len(plan.withheld_relationships),
                         "orphans": [
                             issue["abk_id"]
@@ -1312,6 +1317,8 @@ def _dispatch(args: argparse.Namespace) -> int:
                     "name": payload["name"],
                     "digest": plan.digest,
                     "actions": len(plan.actions),
+                    "action_kinds": dict(Counter(a.kind for a in plan.actions)),
+                    "first_body_rewrites": first_body_rewrites(plan),
                     "priority_only": plan.priority_only,
                     "issue_closures": plan.issue_closures,
                     "undeclared_links": plan.undeclared_links,

@@ -8,6 +8,10 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Added
 
+- The `sync-plan` summary counts actions by kind and lists
+  `first_body_rewrites`, the adopted issues whose text the plan moves into the
+  kit's template. The `import-plan` summary counts the relationships it
+  inferred.
 - `init-plan` takes the repository from the clone's `origin` remote when
   `--owner` and `--repository` are left out, and prints which one it used.
 - `init-plan` checks the repository before anything else: archived, Issues

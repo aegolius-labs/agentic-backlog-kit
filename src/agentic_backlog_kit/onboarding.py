@@ -55,8 +55,9 @@ def require_repository_access(transport: Any, owner: str, repository: str) -> No
             "This account cannot write to the repository; ask its owner for the Write role"
         )
     if data.get("has_issues") is False:
+        fork = ", GitHub's default for a fork" if data.get("fork") else ""
         problems.append(
-            "Issues are turned off, as they are by default on a fork; turn them on "
+            f"Issues are turned off{fork}; turn them on "
             f"at https://github.com/{owner}/{repository}/settings under Features"
         )
     # Only classic tokens and `gh` logins report scopes. For the others GitHub

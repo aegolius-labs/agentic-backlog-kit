@@ -9,7 +9,7 @@ The Project belongs to the repository's owner, an organization or a personal acc
 
 Use GitHub Issues and the configured Project as the operational system of record. The tracked manifest is compact desired configuration, not a second live board.
 
-1. Locate the plugin root containing `.codex-plugin/plugin.json`; use `python <plugin-root>/scripts/backlog.py` for deterministic operations.
+1. Locate the plugin root, the folder that holds this `skills/` directory and `scripts/backlog.py`; use `python <plugin-root>/scripts/backlog.py` for deterministic operations.
 2. `init-plan` takes the repository from the clone's `origin` remote and prints it; confirm it is the one the user means. Pass `--owner` and `--repository` together for another one. A Project title or number is optional. If it refuses because the repository is not ready, give the user every reason and its fix, then run it again.
 3. If `.agentic-backlog/manifest.json` is absent, run `init-plan`. Project selection is deterministic; stop on ambiguous matches. When no match exists, the plan must show `project.create` explicitly.
 4. Present the bootstrap actions, the plan name and the digest. Every plan command takes `--name`, a short, unique, readable name that its receipt shares; the engine names a plan that has none. Run `init-apply` only after the user accepts that exact digest. It refreshes GitHub, aborts before writes on drift, journals completed actions, captures the selected or created Project number in the new manifest, writes `.agentic-backlog/.gitignore` so only the manifest is committed, and emits a fresh scaffold plan from observed Project state. Never overwrite a manifest without an explicit request.

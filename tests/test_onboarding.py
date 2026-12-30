@@ -69,6 +69,10 @@ class RepositoryAccessTests(unittest.TestCase):
         self.assertIn("https://github.com/acme/app/settings", message)
         self.assertIn("gh auth refresh -s repo,project", message)
 
+    def test_only_a_fork_is_called_a_fork(self) -> None:
+        self.assertNotIn("fork", self.problems(has_issues=False))
+        self.assertIn("default for a fork", self.problems(has_issues=False, fork=True))
+
     def test_a_read_only_project_scope_is_not_enough(self) -> None:
         message = self.problems(headers={"X-Oauth-Scopes": "repo, read:project"})
 

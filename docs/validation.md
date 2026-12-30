@@ -682,3 +682,26 @@ after GitHub had been written.
 **Not covered:** the other probes on the live service, interruptions of `init-apply` and
 `scaffold-apply`, and an agent following the skills. This was done by the kit's
 own maintainers, so it does not count toward the pilot (gate 12).
+
+## First run on live GitHub, 2026-12-30
+
+The start path at `7292562` (v0.28.0) was run by a Claude agent following the
+skills, on Windows with `gh`, on a new private repository with four issues
+(`aegolius-labs/abk-start-check-20261230`, Project 9). The agent confirmed each
+plan itself after reading it.
+
+| Step | Result |
+| --- | --- |
+| `init-plan` without `--owner` and `--repository` | Took both from the clone; one `project.create` |
+| `init-apply` | Git saw only `manifest.json` and the new `.gitignore` in `.agentic-backlog` |
+| Scaffold | 17 actions, then 3, then none |
+| Sprint length changed from 14 to 7 days after the scaffold | "Sprint 1" created with 7 days |
+| Adopt with `--infer-relationships` | The `bug` label gave a Bug; the untyped parent became a Story and kept its sub-issue |
+| First sync | 8 actions, converged, no link removed; a second plan had none |
+| A sub-issue link added by hand | Listed in `undeclared_links`, no removal proposed |
+| Issues turned off, then `init-plan` | Refused with the settings link; nothing written |
+
+From `init-plan` to the converged sync took 17 commands, 6 approvals and about
+two minutes, with an agent approving. The agent's notes led to the clearer plan
+summaries that followed. This does not count toward the pilot (gate 12), because
+the maintainers wrote the steps.

@@ -213,6 +213,11 @@ and check these fields before you confirm anything:
   - `issue.remove_parent` and `issue.remove_dependency` remove a link the
     kit declared and the manifest has since dropped, and carry a `restore` record that puts it back;
   - `issue.close_parent` closes a parent whose children are all closed.
+- **`first_body_rewrites`**, in the printed summary: adopted issues whose text
+  this plan puts into the kit's template for the first time. The original text
+  stays, under an "Outcome" heading, with a checklist and metadata below it. Add
+  `--preserve-body` to this and every later `sync-plan` to leave issue text as it
+  is. A later plan without it holds those bodies rather than rewriting them.
 - **`name`**, a readable label shared by the plan and its receipt. Choose your
   own with `--name add-login-stories`; it must be new among the plans
   and receipts in this checkout. A plan saved over an unapplied one may keep its

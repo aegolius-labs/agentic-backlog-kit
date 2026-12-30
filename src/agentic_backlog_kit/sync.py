@@ -346,6 +346,23 @@ def _declared_links(body: str | None) -> tuple[str | None, set[str]]:
     )
 
 
+def first_body_rewrites(plan: SyncPlan) -> list[str]:
+    """Items whose issue text this plan puts into the kit's template first.
+
+    That is every issue someone else wrote and adoption only marked. The text is
+    kept, but whoever approves the plan should know the issue will look different.
+    """
+
+    return [
+        action.item_id
+        for action in plan.actions
+        if action.kind == "issue.update"
+        and "## Backlog metadata" in str(action.payload.get("body") or "")
+        and "## Backlog metadata"
+        not in str((action.precondition.get("issue") or {}).get("body") or "")
+    ]
+
+
 # GitHub refuses anything longer, which would stop an apply partway through.
 MAX_TITLE_LENGTH = 256
 MAX_BODY_LENGTH = 65_536

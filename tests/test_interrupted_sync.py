@@ -237,6 +237,27 @@ class AdoptionTests(unittest.TestCase):
         self.adopt()
         self.assertEqual(self.ids(), ["A", "B", "GH-1", "GH-2"])
 
+    def test_the_summary_says_which_issues_will_look_different(self) -> None:
+        self.github.capabilities = _all_capabilities()
+        self.adopt()
+
+        def summary(*flags: str) -> dict[str, Any]:
+            return self.run_cli("sync-plan", "--output", str(self.plan), *flags)
+
+        kept = summary("--preserve-body")
+        first = summary()
+
+        self.assertEqual([], kept["first_body_rewrites"])
+        self.assertEqual(["GH-1", "GH-2"], first["first_body_rewrites"])
+        self.assertEqual(1, first["action_kinds"]["issue.create"])
+        self.assertEqual(first["actions"], sum(first["action_kinds"].values()))
+
+        self.run_cli(
+            "sync-apply", "--plan", str(self.plan), "--confirm", first["digest"],
+            "--receipt", str(self.plan.with_name("sync.json")),
+        )  # fmt: skip
+        self.assertEqual([], summary()["first_body_rewrites"])
+
     def test_an_interrupted_adoption_names_its_repair(self) -> None:
         self.github.capabilities = _all_capabilities()
         self.github.fail_at = self.github.writes + 2

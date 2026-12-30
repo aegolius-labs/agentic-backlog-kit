@@ -29,7 +29,7 @@ You need Claude Code, Python 3.11 or later, Git, and the GitHub CLI logged in.
 
 3. Read each plan and approve it. A new Project takes about five: create the
    Project, add its fields and views, finish its views, add the first sprint,
-   and create the issues.
+   and create the issues. Adopting existing issues adds one more.
 
 You are set up when Claude reports a converged sync and the issues are on the
 Project board. After that, these are the things to ask for:
