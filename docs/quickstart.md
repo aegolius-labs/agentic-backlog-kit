@@ -56,16 +56,19 @@ command is on one line, so it pastes the same into bash, zsh and PowerShell.
 
 Run these, and every command after them, from the root of your repository's
 clone: the kit reads and writes `.agentic-backlog/` in the current directory.
-`--owner` is the organization or user that owns the repository, and
-`--repository` is the repository's bare name, without the owner. `init-plan` finds the
-Project linked to the repository or titled like it, or proposes
-creating one. It reads GitHub and writes nothing.
+`init-plan` takes the repository from the clone's `origin` remote; pass
+`--owner YOUR-ACCOUNT --repository YOUR-REPO` to name another. It first checks
+that the repository can be used: not archived, Issues turned on, and a login
+that can write to it with the scopes above. It names everything that is missing
+at once. A fine-grained token does not report its permissions, so there it can
+only check the repository. Then it finds the Project linked to the repository
+or titled like it, or proposes creating one. It reads GitHub and writes nothing.
 
 ```bash
-abk init-plan --owner YOUR-ACCOUNT --repository YOUR-REPO --output .agentic-backlog/cache/bootstrap-plan.json
+abk init-plan --output .agentic-backlog/cache/bootstrap-plan.json
 ```
 
-The console prints a short summary: the plan file, its `name`, its `digest`, the action
+The console prints a short summary: the plan file, the repository, the plan's `name`, its `digest`, the action
 count, and the Project it selected, or `null` when it will create one. Open the
 plan file to read the actions themselves; a new Project shows as one
 `project.create` action. Several matching Projects stop the plan; pass
@@ -100,15 +103,10 @@ abk scaffold-apply --plan .agentic-backlog/cache/scaffold-plan.json --confirm DI
 On the first run the second plan holds one `project.view.update` for each of
 Backlog, Kanban and Current Sprint, and the third plan is empty.
 
-Commit `.agentic-backlog/manifest.json`. It is the backlog's desired state.
-Keep plans and receipts out of version control by adding these lines to your
-`.gitignore` before your first commit; the kit does not write them for you:
-
-```gitignore
-.agentic-backlog/cache/
-.agentic-backlog/receipts/
-.agentic-backlog/*.lock
-```
+Commit the `.agentic-backlog` folder. `manifest.json` is the backlog's desired
+state, and the `.gitignore` that `init-apply` wrote beside it keeps plans,
+caches and receipts out of version control. Your own `.gitignore` is not
+touched.
 
 ## 3. Put work in
 
@@ -196,8 +194,8 @@ abk import-apply --plan .agentic-backlog/cache/import-plan.json --confirm DIGEST
 ```
 
 Keep `--infer-relationships`. Without it, adopted items claim no parent or
-dependency, and the next sync proposes removing the links GitHub already holds
-between them. Adopted items start unrefined, so score them with your agent
+dependency, so the kit ranks them without the links GitHub holds. GitHub keeps
+those links either way. Adopted items start unrefined, so score them with your agent
 before trusting the ranking.
 
 ## 4. Read a sync plan
@@ -262,8 +260,9 @@ A first sync is converged when a fresh `abk sync-plan` reports `"actions": 0`.
   the higher-ranked ones.
 - A new Project has no sprints yet. The first one starts on
   `workflow.iteration.start_date` in the manifest, which is the day you ran
-  `init-apply`, and lasts `duration_days` (14). Change either before creating
-  it if you want another schedule. Then plan it, read the plan, and apply it
+  `init-apply`, and lasts `duration_days` (14). Change either in the
+  manifest before creating it if you want another schedule; the length is fixed
+  once a sprint exists. Then plan it, read the plan, and apply it
   with its digest:
 
   ```text

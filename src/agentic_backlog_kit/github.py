@@ -273,7 +273,12 @@ class GitHubHttpTransport:
     def rest(
         self, method: str, path: str, payload: dict[str, Any] | None = None
     ) -> Any:
-        return self.rate_limit.call(lambda: self._send(method, path, payload)[0])
+        return self.rest_with_headers(method, path, payload)[0]
+
+    def rest_with_headers(
+        self, method: str, path: str, payload: dict[str, Any] | None = None
+    ) -> tuple[Any, dict[str, str]]:
+        return self.rate_limit.call(lambda: self._send(method, path, payload))
 
     def graphql(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
         def send() -> dict[str, Any]:
@@ -371,7 +376,12 @@ class GitHubCliTransport:
     def rest(
         self, method: str, path: str, payload: dict[str, Any] | None = None
     ) -> Any:
-        return self.rate_limit.call(lambda: self._send(method, path, payload)[0])
+        return self.rest_with_headers(method, path, payload)[0]
+
+    def rest_with_headers(
+        self, method: str, path: str, payload: dict[str, Any] | None = None
+    ) -> tuple[Any, dict[str, str]]:
+        return self.rate_limit.call(lambda: self._send(method, path, payload))
 
     def graphql(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
         def send() -> dict[str, Any]:

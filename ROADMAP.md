@@ -1,6 +1,6 @@
 # Agentic Backlog Kit Roadmap
 
-Last updated: 2026-12-11
+Last updated: 2026-12-30
 
 ## Product goal
 
@@ -184,6 +184,15 @@ are fixed: among them, committing a sprint planned nothing, adding a sprint
 cleared the sprint of items already planned, and an interrupted sync could leave
 a card without a Status. This does not count toward gate 12. The order of work
 is unchanged: R34, then what it finds, then S-R31-4 on the 1.0 candidate.
+
+**2026-12-30.** The release is `v0.27.8`. Nothing left on the way to 1.0 can be
+finished before the owner's pilot, so the work is making the pilot easy to
+start: `init-plan` finds the repository and checks its access first, setup keeps
+its own files out of commits, and the [pilot guide](docs/pilot.md) opens with
+the steps to start. The UI being designed for the suite reads the
+aio-agentic-sdlc's own document and needs nothing new from this kit; if it links
+a requirement to its issue it reads `guid`, `url`, `state` and `status` from the
+`abk-observed-state` contract, which are already covered.
 
 Earlier ordering, kept for history: **R28** and **R29** (scale and GitHub
 lag), then installation and evaluation (**R30**-**R32**), then **R10**, then

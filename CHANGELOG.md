@@ -8,6 +8,16 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Added
 
+- `init-plan` takes the repository from the clone's `origin` remote when
+  `--owner` and `--repository` are left out, and prints which one it used.
+- `init-plan` checks the repository before anything else: archived, Issues
+  turned off, no write access, or a login without the `repo` or `project` scope.
+  It names every problem and its fix at once. These used to stop an apply that
+  had already started writing.
+- `init-apply` and `init` write `.agentic-backlog/.gitignore`, so plans, caches
+  and receipts stay out of commits. An existing file there, and the
+  repository's own `.gitignore`, are left alone.
+- The [pilot guide](docs/pilot.md) opens with the few steps that start a pilot.
 - `report-aegolius-bug`: an agent that hits a defect in the kit, or in another
   Aegolius Labs product, files it with the maintainers (R40). It asks once per
   computer whether it may: automatically, only after you read each report, or
@@ -53,6 +63,9 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- Sprint length can be changed until the first sprint exists, as the quickstart
+  says. After `scaffold-apply`, `iteration-plan` refused a new
+  `duration_days` although no sprint could be affected.
 - Work added by hand no longer outranks nearly everything aio-agentic-sdlc
   exported. The two were scored on different scales in one Priority field. A
   manifest that holds a `framework_score` now scores its other items with the

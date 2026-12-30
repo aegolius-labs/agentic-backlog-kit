@@ -98,7 +98,7 @@ agy plugin install https://github.com/aegolius-labs/agentic-backlog-kit
 ```
 
 Or install a checkout with `agy plugin install ./agentic-backlog-kit`.
-`agy plugin list` then shows `agentic-backlog-kit` with its six skills. The
+`agy plugin list` then shows `agentic-backlog-kit` with its seven skills. The
 manifest is `.antigravity-plugin/plugin.json`. A local install and
 `agy plugin validate` were verified with `agy` 1.3.3 on 2026-11-06; the
 git-URL install follows Antigravity's documentation and has not yet been run.
@@ -118,12 +118,10 @@ New to the kit? Follow [docs/quickstart.md](docs/quickstart.md). It goes from
 install to a first converged sync, covering account type, token permissions,
 and how to read a plan and its digest. The commands below are a reference.
 
-Discover a matching Project or preview creation from only the owner and repository:
+Discover a matching Project or preview creation, from the root of the repository's clone (`--owner` and `--repository` name another one):
 
 ```powershell
 python scripts/backlog.py init-plan `
-  --owner aegolius-labs `
-  --repository your-repository `
   --output .agentic-backlog/cache/bootstrap-plan.json
 python scripts/backlog.py init-apply `
   --plan .agentic-backlog/cache/bootstrap-plan.json `
@@ -264,7 +262,7 @@ The evidence and command-level limits are recorded in
 
 ## Plugin UX
 
-The plugin contains six focused skills:
+The plugin contains seven focused skills:
 
 - `$backlog-init` initializes the manifest and scaffolds the GitHub Project.
 - `$backlog-adopt` takes a repository's existing issues under management, optionally proposing the structure GitHub already records.

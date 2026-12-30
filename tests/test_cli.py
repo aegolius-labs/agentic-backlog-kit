@@ -112,7 +112,8 @@ class CliTests(unittest.TestCase):
         }
         for backend in ("gh", "api"):
             with self.subTest(backend=backend):
-                transport = object()
+                transport = Mock()
+                transport.rest_with_headers.return_value = ({}, {})
                 transport_factory = Mock(return_value=transport)
                 reader = Mock()
                 reader.return_value.read.return_value = discovery
