@@ -67,6 +67,19 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- An item taken out of a sprint on the board no longer counts as committed to
+  the sprint the manifest still names. `sprint-plan` used to keep it there and
+  spend capacity on it.
+- `summary` and `show` say that their Status and Sprint come from the manifest.
+  Once work moved on GitHub they still answered "Ready" with no warning. With
+  `--observed` they read GitHub, like `next`.
+- `sprint-plan` lists the target sprint's finished work under `completed`, with
+  `completed_effort`. It was left out without a word. It still takes no
+  capacity.
+- Planning commands list `closed_issues_not_done`: items whose issue is closed
+  while their Status is not done. `next` could recommend one with no hint.
+- The `sync-plan` summary lists `held_remote_edits`. An edit made on GitHub
+  could be seen only by opening the plan file.
 - A bug report about the playbook no longer names version 0.1.0 when it is
   installed from a copy of the repository. It says the version is unknown.
 - Sprint length can be changed until the first sprint exists, as the quickstart

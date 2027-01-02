@@ -211,6 +211,41 @@ def manifest_behind(
     }
 
 
+def closed_issues_not_done(
+    composed: dict[str, Any], snapshot: dict[str, Any]
+) -> dict[str, Any] | None:
+    """Report items whose issue is closed while their Status says otherwise.
+
+    Status decides what planning sees, so such an item is still ranked and can
+    be recommended. GitHub's "Item closed" workflow normally moves the card;
+    when it is off, only this report shows the disagreement. Nothing is guessed:
+    the card may just as well have been moved back on purpose.
+    """
+
+    closed = {
+        issue.get("abk_id"): issue.get("number")
+        for issue in snapshot.get("issues", [])
+        if isinstance(issue, dict) and issue.get("state") == "closed"
+    }
+    done = set(composed["workflow"]["done_statuses"])
+    found = [
+        {"item_id": item["id"], "number": closed[item["id"]], "status": item["status"]}
+        for item in composed["items"]
+        if item["id"] in closed and item["status"] not in done
+    ]
+    if not found:
+        return None
+    return {
+        "items": sorted(found, key=lambda entry: entry["item_id"]),
+        "hint": (
+            "These issues are closed but their Status is not done, so they still "
+            "count as open work. If the work is finished, move it with "
+            "`abk sync-plan --transition ID=STATUS`; if not, reopen the issue. "
+            "The Project's \"Item closed\" workflow keeps the two in step."
+        ),
+    }
+
+
 @dataclass(frozen=True, slots=True)
 class SnapshotResolution:
     """The snapshot (if any) to use, and how it was obtained."""

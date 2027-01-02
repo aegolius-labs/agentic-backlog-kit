@@ -11,6 +11,10 @@ An item is selectable when:
 
 The algorithm walks the dependency-valid priority order once. A prerequisite that cannot fit is skipped, and its dependent remains ineligible. This is deliberately deterministic rather than an optimizer that changes choices between runs.
 
+Work already in the target sprint is `retained` and takes capacity; its finished work is listed under `completed` and takes none. Capacity means effort still to be done, so when replanning partway through a sprint, ask for or compute what is left.
+
+To answer what is left in a sprint, run `sprint-plan --sprint @current --snapshot .agentic-backlog/cache/scaffold.json`: `retained` is what remains, `completed` is what is done. Do not present its `items` as part of the sprint; they are suggestions.
+
 Iteration target resolution uses a fresh normalized Project field snapshot:
 
 - an exact title must identify one active iteration;

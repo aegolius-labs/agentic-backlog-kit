@@ -29,6 +29,7 @@ from .freshness import (
     DEFAULT_CACHE_PATH,
     DEFAULT_MAX_AGE_SECONDS,
     FreshnessError,
+    closed_issues_not_done,
     invalidate_cache,
     manifest_behind,
     resolve_snapshot,
@@ -366,6 +367,18 @@ def _parser() -> argparse.ArgumentParser:
 
     summary = commands.add_parser("summary", help="Return compact backlog counts")
     summary.add_argument("--manifest", default=DEFAULT_MANIFEST)
+    for reader in (show, summary):
+        reader.add_argument(
+            "--observed",
+            action="store_true",
+            help=(
+                "Read Status and Sprint from GitHub, through the same cache as "
+                "`next`, instead of from the manifest"
+            ),
+        )
+        reader.add_argument(
+            "--backend", choices=("auto", "gh", "api"), default="auto"
+        )
 
     item_add = commands.add_parser("item-add", help="Validate and add one item")
     item_add.add_argument("--manifest", default=DEFAULT_MANIFEST)
@@ -674,8 +687,11 @@ def _cache_path(args: argparse.Namespace) -> Path:
 
 def _operational_manifest(
     manifest: dict[str, Any], args: argparse.Namespace
-) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]] | None, dict[str, Any] | None]:
-    """Return the manifest planning should use, its freshness, and any drift.
+) -> tuple[dict[str, Any], dict[str, Any], list[dict[str, Any]] | None, dict[str, Any]]:
+    """Return the manifest planning should use, its freshness, drift and notices.
+
+    The notices are output keys a caller merges into its payload as they are;
+    each is present only when there is something to say.
 
     Resolution order (D1, R35): an explicit `--operational-snapshot` is used
     exactly as given; `--offline` uses local intent only; otherwise the
@@ -693,10 +709,40 @@ def _operational_manifest(
         cache_path=_cache_path(args),
     )
     if resolution.snapshot is None:
-        return manifest, resolution.freshness, None, None
+        return manifest, resolution.freshness, None, {}
     composed, differences = compose_operational_state(manifest, resolution.snapshot)
-    behind = manifest_behind(manifest, resolution.snapshot)
-    return composed, resolution.freshness, differences, behind
+    notices = {
+        "manifest_behind": manifest_behind(manifest, resolution.snapshot),
+        "closed_issues_not_done": closed_issues_not_done(composed, resolution.snapshot),
+    }
+    return (
+        composed,
+        resolution.freshness,
+        differences,
+        {name: notice for name, notice in notices.items() if notice is not None},
+    )
+
+
+def _readable_state(
+    manifest: dict[str, Any], args: argparse.Namespace
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return the items `show` and `summary` answer from, and a label for them.
+
+    Both stay local by default: they are also how an item is looked up while it
+    is being written, which must work without GitHub.
+    """
+
+    if args.observed:
+        composed, freshness, _, notices = _operational_manifest(manifest, args)
+        return composed, {
+            "operational_state": "github",
+            "freshness": freshness,
+            **notices,
+        }
+    return manifest, {
+        "operational_state": "local-intent",
+        "hint": "Status and Sprint are the manifest's. Add --observed for GitHub's.",
+    }
 
 
 def _receipt_file(
@@ -970,7 +1016,7 @@ def _dispatch(args: argparse.Namespace) -> int:
         )
         return 0
     if args.command == "prioritize":
-        planning, freshness, differences, behind = _operational_manifest(manifest, args)
+        planning, freshness, differences, notices = _operational_manifest(manifest, args)
         done_statuses = set(planning["workflow"]["done_statuses"])
         ranked = [
             entry
@@ -983,14 +1029,13 @@ def _dispatch(args: argparse.Namespace) -> int:
             "github" if differences is not None else "local-intent"
         )
         payload["freshness"] = freshness
-        if behind is not None:
-            payload["manifest_behind"] = behind
+        payload.update(notices)
         if args.report_operational_drift and differences is not None:
             payload["operational_drift"] = differences
         _print_json(payload)
         return 0
     if args.command == "next":
-        planning, freshness, differences, behind = _operational_manifest(manifest, args)
+        planning, freshness, differences, notices = _operational_manifest(manifest, args)
         item, passed_over = explain_next(planning, limit=max(args.explain, 0))
         payload = {
             "item": asdict(item) if item else None,
@@ -1000,14 +1045,13 @@ def _dispatch(args: argparse.Namespace) -> int:
             ),
             "freshness": freshness,
         }
-        if behind is not None:
-            payload["manifest_behind"] = behind
+        payload.update(notices)
         if args.report_operational_drift and differences is not None:
             payload["operational_drift"] = differences
         _print_json(payload)
         return 0
     if args.command == "gantt":
-        planning, freshness, differences, behind = _operational_manifest(manifest, args)
+        planning, freshness, differences, notices = _operational_manifest(manifest, args)
         schedule = build_schedule(
             planning,
             start=args.start,
@@ -1027,8 +1071,7 @@ def _dispatch(args: argparse.Namespace) -> int:
                 "github" if differences is not None else "local-intent"
             )
             payload["freshness"] = freshness
-            if behind is not None:
-                payload["manifest_behind"] = behind
+            payload.update(notices)
             if args.report_operational_drift and differences is not None:
                 payload["operational_drift"] = differences
             if args.output:
@@ -1073,7 +1116,7 @@ def _dispatch(args: argparse.Namespace) -> int:
                     repository=github["repository"],
                     project_number=github["project_number"],
                 ).read()
-        planning, freshness, differences, behind = _operational_manifest(manifest, args)
+        planning, freshness, differences, notices = _operational_manifest(manifest, args)
         plan = plan_sprint(
             planning,
             capacity=args.capacity,
@@ -1087,26 +1130,24 @@ def _dispatch(args: argparse.Namespace) -> int:
             "github" if differences is not None else "local-intent"
         )
         payload["freshness"] = freshness
-        if behind is not None:
-            payload["manifest_behind"] = behind
+        payload.update(notices)
         if args.report_operational_drift and differences is not None:
             payload["operational_drift"] = differences
         _print_json(payload)
         return 0
     if args.command == "show":
-        item = next(
-            (entry for entry in manifest["items"] if entry["id"] == args.item_id),
-            None,
-        )
-        if item is None:
+        if all(entry["id"] != args.item_id for entry in manifest["items"]):
             raise ManifestError(f"Backlog item '{args.item_id}' was not found")
-        score = next(entry for entry in prioritize(manifest) if entry.id == args.item_id)
-        _print_json({"item": item, "scores": asdict(score)})
+        source, label = _readable_state(manifest, args)
+        item = next(entry for entry in source["items"] if entry["id"] == args.item_id)
+        score = next(entry for entry in prioritize(source) if entry.id == args.item_id)
+        _print_json({"item": item, "scores": asdict(score), **label})
         return 0
     if args.command == "summary":
+        source, label = _readable_state(manifest, args)
         by_type: dict[str, int] = {}
         by_status: dict[str, int] = {}
-        for item in manifest["items"]:
+        for item in source["items"]:
             by_type[item["type"]] = by_type.get(item["type"], 0) + 1
             by_status[item["status"]] = by_status.get(item["status"], 0) + 1
         _print_json(
@@ -1114,6 +1155,7 @@ def _dispatch(args: argparse.Namespace) -> int:
                 "items": len(manifest["items"]),
                 "by_type": dict(sorted(by_type.items())),
                 "by_status": dict(sorted(by_status.items())),
+                **label,
             }
         )
         return 0
@@ -1322,6 +1364,7 @@ def _dispatch(args: argparse.Namespace) -> int:
                     "priority_only": plan.priority_only,
                     "issue_closures": plan.issue_closures,
                     "undeclared_links": plan.undeclared_links,
+                    "held_remote_edits": plan.held_remote_edits,
                 }
             )
         else:

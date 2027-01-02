@@ -182,6 +182,21 @@ This is the signature of another machine, session, or user having added
 managed items this manifest has not yet absorbed. The key is omitted entirely
 when nothing is unknown.
 
+### A closed issue whose card is not done
+
+GitHub's "Item closed" workflow moves a card to a done Status when its issue
+closes. When it is off, the two can disagree. Status decides, so the item still
+counts as open work, and every planning command lists it under
+`closed_issues_not_done` with the ways to settle it. The kit does not guess: the
+card may have been moved back on purpose.
+
+### `summary` and `show`
+
+Both answer from the manifest and say so with
+`"operational_state": "local-intent"`, because they also serve to look items up
+while writing them, without GitHub. Add `--observed` to read Status and Sprint
+from GitHub through the same cache as `next`.
+
 ### A remote status the manifest does not define
 
 Scaffolding appends the manifest's statuses to the ones GitHub already offers,
