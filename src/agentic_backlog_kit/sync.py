@@ -317,7 +317,7 @@ def render_issue_body(item: dict[str, Any]) -> str:
     )
 
 
-def _declared_links(body: str | None) -> tuple[str | None, set[str]]:
+def declared_links(body: str | None) -> tuple[str | None, set[str]]:
     """The parent and dependencies the kit last wrote into an issue body.
 
     They are what separates a link the manifest dropped from one it never had:
@@ -344,6 +344,41 @@ def _declared_links(body: str | None) -> tuple[str | None, set[str]]:
             if dependency.strip() and dependency.strip() != "None"
         },
     )
+
+
+def parse_issue_body(body: str | None) -> dict[str, Any] | None:
+    """Read an item's own text back out of a body `render_issue_body` wrote.
+
+    Returns None for any other body: a person's text has no such parts, and
+    guessing them would turn prose into acceptance criteria.
+    """
+
+    text = (body or "").replace("\r\n", "\n")
+    _, opening, text = text.partition("## Outcome\n\n")
+    content, heading, metadata = text.rpartition("\n\n## Backlog metadata\n")
+    description, criteria_heading, listed = content.rpartition(
+        "\n\n## Acceptance criteria\n\n"
+    )
+    if not (opening and heading and criteria_heading):
+        return None
+    criteria: list[str] = []
+    for line in listed.split("\n"):
+        if line.startswith(("- [ ] ", "- [x] ", "- [X] ")):
+            criteria.append(line[6:])
+        elif criteria:
+            criteria[-1] += f"\n{line}"
+    if criteria == ["Define acceptance criteria"]:
+        criteria = []
+    types = [
+        line.removeprefix("- Type: ").strip()
+        for line in metadata.splitlines()
+        if line.startswith("- Type: ")
+    ]
+    return {
+        "type": types[0] if types else None,
+        "description": description,
+        "acceptance_criteria": [entry for entry in criteria if entry.strip()],
+    }
 
 
 def first_body_rewrites(plan: SyncPlan) -> list[str]:
@@ -1144,7 +1179,7 @@ def build_sync_plan(
         # link to anything else, managed elsewhere or not managed at all, is
         # never touched, and one the kit never declared is kept and reported. A
         # changed parent needs no removal: set_parent replaces it.
-        declared_parent, declared_dependencies = _declared_links(
+        declared_parent, declared_dependencies = declared_links(
             remote.get("body") if remote else None
         )
         if (

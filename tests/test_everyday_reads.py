@@ -6,7 +6,7 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -85,6 +85,32 @@ class EverydayReadTests(unittest.TestCase):
             [{"item_id": "B", "number": 2, "status": "Ready"}],
             answer["closed_issues_not_done"]["items"],
         )
+
+    def test_the_sync_summary_reports_it_too(self) -> None:
+        answer = self.run_cli(
+            "sync-plan", "--name", "closed", "--output",
+            str(self.path.with_name("closed.json")),
+        )
+
+        self.assertEqual(
+            ["B"],
+            [entry["item_id"] for entry in answer["closed_issues_not_done"]["items"]],
+        )
+
+    def test_offline_sprint_planning_never_reaches_for_github(self) -> None:
+        errors = io.StringIO()
+        with (
+            patch("agentic_backlog_kit.cli._transport") as transport,
+            redirect_stderr(errors),
+        ):
+            status = main(
+                ["sprint-plan", "--offline", "--sprint", "Sprint 1",
+                 "--manifest", str(self.path)]
+            )
+
+        self.assertEqual(1, status)
+        self.assertIn("--snapshot", errors.getvalue())
+        transport.assert_not_called()
 
     def test_the_report_is_absent_when_issue_and_card_agree(self) -> None:
         self.snapshot["issues"][1]["state"] = "open"

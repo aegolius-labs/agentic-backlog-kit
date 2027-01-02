@@ -68,7 +68,9 @@ def _parse_date(value: Any, label: str) -> date:
     try:
         return date.fromisoformat(value)
     except ValueError as exc:
-        raise ManifestError(f"{label} must use YYYY-MM-DD") from exc
+        raise ManifestError(
+            f"{label} must be a real date written YYYY-MM-DD, not '{value}'"
+        ) from exc
 
 
 def _positive_int(value: Any, label: str) -> int:

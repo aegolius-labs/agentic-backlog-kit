@@ -57,6 +57,8 @@ Adoption marks GitHub before the manifest records the item, so an interruption c
 
 `import-reconcile --infer-relationships` recovers the parent and `blocked by` set GitHub records for each orphan, under the same withholding rules and the same two-reads-per-issue cost. Recovery resolves a relationship against the ids it is about to write as well as the manifest, because one stranded issue can be the parent of another. Adoption deliberately does not: there, a marker the manifest has not recorded means recovery has not run yet, and saying so is better than guessing.
 
+An orphan whose body the kit rendered was added elsewhere, not half adopted. `import-reconcile` restores its text, criteria, type, links, scores, Status and Sprint without `--infer-relationships`. Prefer `git pull` when the other manifest was pushed. Maturity is not on GitHub: show the user each recovered item and set `ready` only when they agree.
+
 Recovery repairs the items it recovers and nothing else. An item already in the manifest whose local intent disagrees with GitHub is left alone; reconciling that direction is not part of adoption.
 
 Adoption is idempotent. A marked issue is no longer unmanaged, so a second `import-plan` proposes nothing.

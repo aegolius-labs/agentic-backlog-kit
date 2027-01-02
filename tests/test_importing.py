@@ -14,7 +14,11 @@ from agentic_backlog_kit.importing import (
     reconcile_orphans,
 )
 from agentic_backlog_kit.manifest import ManifestError
-from agentic_backlog_kit.sync import ApplyAuthorizationError, extract_item_id
+from agentic_backlog_kit.sync import (
+    ApplyAuthorizationError,
+    extract_item_id,
+    render_issue_body,
+)
 
 from tests.helpers import item, manifest
 
@@ -430,6 +434,133 @@ class OrphanRecoveryTests(unittest.TestCase):
         )
 
         self.assertEqual("Done", recovered[0]["status"])
+
+
+class WrittenItemRecoveryTests(unittest.TestCase):
+    """An item another computer added must come back as it was, not as a stub."""
+
+    def setUp(self) -> None:
+        self.original = manifest(
+            item("F", item_type="Feature"),
+            item("A", item_type="Story", parent="F"),
+            item(
+                "B",
+                item_type="Story",
+                parent="F",
+                depends_on=["A"],
+                impact=5,
+                effort=2,
+                business_value=4,
+            ),
+        )
+        lost = self.original["items"][2]
+        lost["description"] = "Why\n\n## Acceptance criteria\n\n- [ ] quoted"
+        lost["acceptance_criteria"] = ["first", "second\ncontinued"]
+        self.marked = [
+            {
+                "abk_id": entry["id"],
+                "number": number,
+                "title": entry["title"],
+                "body": render_issue_body(entry),
+                "state": "open",
+                "labels": [],
+                "type": None,
+                "project_fields": {
+                    "Status": "In Progress",
+                    "Impact": float(entry["impact"]),
+                    "Effort": float(entry["effort"]),
+                    "Business Value": float(entry["business_value"]),
+                    "Enabler Value": float(entry["enabler_value"]),
+                    "Sprint": "Sprint 4",
+                },
+            }
+            for number, entry in enumerate(self.original["items"], 1)
+        ]
+
+    def _recover(self, *known: str) -> dict:
+        data = manifest(
+            *(entry for entry in self.original["items"] if entry["id"] in known)
+        )
+        merged, _, self.withheld = reconcile_orphans(data, self.marked)
+        return {entry["id"]: entry for entry in merged["items"]}
+
+    def test_everything_github_holds_comes_back(self) -> None:
+        recovered = self._recover("F", "A")["B"]
+
+        self.assertEqual(
+            {
+                **self.original["items"][2],
+                "status": "In Progress",
+                "sprint": "Sprint 4",
+                "maturity": "refined",
+            },
+            recovered,
+        )
+        self.assertEqual(
+            self.marked[2]["body"], render_issue_body(recovered)
+        )
+
+    def test_lost_items_can_be_each_others_parent_and_dependency(self) -> None:
+        items = self._recover()
+
+        self.assertEqual("Feature", items["F"]["type"])
+        self.assertEqual("F", items["A"]["parent"])
+        self.assertEqual(["A"], items["B"]["depends_on"])
+        self.assertEqual({}, self.withheld)
+
+    def test_a_link_to_an_issue_that_is_gone_is_left_out(self) -> None:
+        del self.marked[0]
+
+        self.assertIsNone(self._recover()["B"]["parent"])
+
+    def test_a_parent_the_manifest_still_has_is_kept_when_its_issue_is_gone(
+        self,
+    ) -> None:
+        del self.marked[0]
+
+        self.assertEqual("F", self._recover("F", "A")["B"]["parent"])
+
+    def test_a_removed_heading_costs_neither_links_nor_scores(self) -> None:
+        for heading in ("## Outcome", "## Acceptance criteria"):
+            with self.subTest(heading):
+                self.setUp()
+                self.original["items"][2]["description"] = "Why"
+                body = render_issue_body(self.original["items"][2])
+                self.marked[2]["body"] = body.replace(heading, "")
+
+                recovered = self._recover("F", "A")["B"]
+
+                self.assertEqual("F", recovered["parent"])
+                self.assertEqual(["A"], recovered["depends_on"])
+                self.assertEqual((5, 2), (recovered["impact"], recovered["effort"]))
+
+    def test_a_hierarchy_without_task_uses_its_lowest_level(self) -> None:
+        data = manifest(item("F", item_type="Feature"))
+        data["workflow"]["hierarchy"] = [["Feature"], ["Card"]]
+        data["workflow"]["work_item_types"] = ["Card"]
+
+        merged, _, _ = reconcile_orphans(data, self.marked[:1] + self.marked[2:])
+
+        recovered = next(entry for entry in merged["items"] if entry["id"] == "B")
+        self.assertEqual("Card", recovered["type"])
+        self.assertEqual("F", recovered["parent"])
+
+    def test_without_a_card_the_scores_stay_neutral(self) -> None:
+        self.marked[2]["project_fields"] = None
+
+        recovered = self._recover("F", "A")["B"]
+
+        self.assertEqual(3, recovered["impact"])
+        self.assertEqual(["first", "second\ncontinued"], recovered["acceptance_criteria"])
+
+    def test_the_placeholder_criterion_is_not_a_criterion(self) -> None:
+        self.original["items"][2]["acceptance_criteria"] = []
+        self.marked[2]["body"] = render_issue_body(self.original["items"][2])
+
+        recovered = self._recover("F", "A")["B"]
+
+        self.assertEqual([], recovered["acceptance_criteria"])
+        self.assertEqual("idea", recovered["maturity"])
 
 
 def _related_issue(

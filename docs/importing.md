@@ -154,7 +154,27 @@ abk import-reconcile
 This records the stranded markers in the manifest under the ids GitHub is
 already using. It touches nothing on GitHub, because GitHub is already correct.
 
-Pass `--infer-relationships` here too. Without it the recovered item claims no parent
+### Items added on another computer
+
+The same command recovers an item someone else added with the kit when its
+manifest change never reached you. Try `git pull` first: a pulled manifest is
+complete. If it was never pushed, `import-reconcile` reads the item back from
+what the kit wrote on GitHub: description, acceptance criteria, type, parent and
+dependencies from the issue body, and scores, Status and Sprint from the Project
+card. Maturity is not on GitHub, so a recovered item is `refined` when it has
+criteria and `idea` when it has none. Set it to `ready` with `item-update` once
+you have checked it.
+
+Three things to know before the next sync:
+
+- An item from aio-agentic-sdlc comes back without its `framework_score` and
+  `source`. The command lists such items under `framework_items`: export them
+  again first.
+- A criterion that itself contains checkbox lines comes back as several criteria.
+- If a person removed one of the kit's headings from the issue, the whole body
+  becomes the description. Links and scores are still restored.
+
+For an interrupted adoption, pass `--infer-relationships` here too. Without it the recovered item claims no parent
 while GitHub still holds one, and the kit ranks it without that link. Recovery resolves against the ids it is about to write as well as the
 manifest, because one stranded issue can be the parent of another.
 
@@ -181,7 +201,7 @@ the issue's formatting exactly as it is.
 - Recovery repairs only the items it recovers. An already-managed item whose
   local intent disagrees with GitHub is left alone, and reconciling that
   direction is R10's scope, not adoption's.
-- Scores and maturity are neutral defaults, not inferred from labels or
+- Scores and maturity of an adopted issue are neutral defaults, not inferred from labels or
   milestones.
 - Adoption reads every issue in the repository; there is no incremental mode
   for a very large repository yet.
