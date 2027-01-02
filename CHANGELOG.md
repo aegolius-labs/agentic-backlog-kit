@@ -67,6 +67,17 @@ The format follows Keep a Changelog, and releases use semantic versioning.
 
 ### Fixed
 
+- `import-reconcile` restores an item that was added on another computer as it
+  was: description, acceptance criteria, type, parent, dependencies, scores,
+  Status and Sprint. It used to record neutral scores and no criteria or links,
+  and the next sync then proposed writing that over the good data on GitHub.
+  Only maturity must be set again, because GitHub does not hold it.
+- `sprint-plan --offline --sprint` no longer calls GitHub. It asks for
+  `--snapshot` instead.
+- The `sync-plan` summary lists `closed_issues_not_done`, as the planning
+  commands do.
+- A date that does not exist, such as 30 February, is no longer reported as
+  badly formatted.
 - An item taken out of a sprint on the board no longer counts as committed to
   the sprint the manifest still names. `sprint-plan` used to keep it there and
   spend capacity on it.

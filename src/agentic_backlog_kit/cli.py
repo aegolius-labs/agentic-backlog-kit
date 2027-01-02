@@ -1106,6 +1106,12 @@ def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "sprint-plan":
         project_snapshot = None
         if args.sprint:
+            if args.offline and not args.snapshot:
+                raise ManifestError(
+                    "--offline with --sprint needs --snapshot: the sprint's dates "
+                    "are only on GitHub. Pass a file saved earlier with "
+                    "scaffold-snapshot, or leave out --sprint"
+                )
             if args.snapshot:
                 project_snapshot = read_json_file(args.snapshot, "Snapshot file")
             else:
@@ -1270,11 +1276,21 @@ def _dispatch(args: argparse.Namespace) -> int:
             return 0
 
         if args.command == "import-reconcile":
+            marked = reader.read_marked_issues(
+                with_relationships=args.infer_relationships
+            )
+            if find_orphans(manifest, marked):
+                # Scores, Status and Sprint are on the Project card, which the
+                # issue listing does not show.
+                observed = {
+                    issue["number"]: issue.get("project_fields")
+                    for issue in reader.read()["issues"]
+                }
+                for issue in marked:
+                    issue["project_fields"] = observed.get(issue["number"])
             merged, recovered, withheld = reconcile_orphans(
                 manifest,
-                reader.read_marked_issues(
-                    with_relationships=args.infer_relationships
-                ),
+                marked,
                 infer_relationships=args.infer_relationships,
             )
             if recovered:
@@ -1283,11 +1299,38 @@ def _dispatch(args: argparse.Namespace) -> int:
                     merged,
                     expected_sha256=loaded_sha256,
                 )
+            composed_items = [entry["id"] for entry in recovered if entry.get("guid")]
             _print_json(
                 {
                     "manifest": args.manifest,
                     "recovered": [entry["id"] for entry in recovered],
                     "withheld_relationships": withheld,
+                    **(
+                        {
+                            "hint": (
+                                "GitHub does not hold maturity. Set it with "
+                                "item-update on each recovered item that is ready "
+                                "to schedule; until then planning passes it over."
+                            )
+                        }
+                        if recovered
+                        else {}
+                    ),
+                    **(
+                        {
+                            "framework_items": {
+                                "items": composed_items,
+                                "hint": (
+                                    "aio-agentic-sdlc owns these items' "
+                                    "framework_score, and GitHub does not hold it. "
+                                    "Export them again before the next sync, or it "
+                                    "rewrites their Priority on the kit's own scale."
+                                ),
+                            }
+                        }
+                        if composed_items
+                        else {}
+                    ),
                 }
             )
             return 0
@@ -1351,6 +1394,8 @@ def _dispatch(args: argparse.Namespace) -> int:
         payload = name_plan(
             "sync", plan.as_dict(), name=args.name, output=args.output
         )
+        composed, _ = compose_operational_state(manifest, snapshot)
+        disagreeing = closed_issues_not_done(composed, snapshot)
         if args.output:
             _write_json(Path(args.output), payload)
             _print_json(
@@ -1365,6 +1410,7 @@ def _dispatch(args: argparse.Namespace) -> int:
                     "issue_closures": plan.issue_closures,
                     "undeclared_links": plan.undeclared_links,
                     "held_remote_edits": plan.held_remote_edits,
+                    **({"closed_issues_not_done": disagreeing} if disagreeing else {}),
                 }
             )
         else:

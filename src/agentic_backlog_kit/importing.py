@@ -22,7 +22,13 @@ from typing import Any, Callable, Iterable
 
 from .execution import ApplyReceipt, Journal, failure_hint, receipt, state_fingerprint
 from .manifest import ManifestError, parent_allowed, validate_manifest
-from .sync import ApplyAuthorizationError, extract_guid, extract_item_id
+from .sync import (
+    ApplyAuthorizationError,
+    declared_links,
+    extract_guid,
+    extract_item_id,
+    parse_issue_body,
+)
 
 
 ITEM_ID_PREFIX = "GH-"
@@ -139,6 +145,14 @@ def _stated_type(issue: dict[str, Any], hierarchy_types: set[str]) -> str | None
         if mapped in hierarchy_types:
             found.add(mapped)
     return found.pop() if len(found) == 1 else None
+
+
+def _default_type(hierarchy: list[list[str]]) -> str:
+    """The type of an issue that states none: Task, or the lowest level's first."""
+
+    if not hierarchy or any(DEFAULT_IMPORT_TYPE in level for level in hierarchy):
+        return DEFAULT_IMPORT_TYPE
+    return hierarchy[-1][0]
 
 
 def _raise_untyped_parents(
@@ -474,7 +488,7 @@ def build_import_plan(
         item = {
             "id": item_id,
             "title": title,
-            "type": stated_type or DEFAULT_IMPORT_TYPE,
+            "type": stated_type or _default_type(hierarchy),
             "description": _import_description(issue),
             "acceptance_criteria": [],
             "parent": None,
@@ -715,6 +729,12 @@ def reconcile_orphans(
     synchronization only reports that link as undeclared. It stays opt-in on the
     same terms, because it is the same extra batched read.
 
+    An issue the kit itself rendered is a lost item rather than an interrupted
+    adoption, typically one added on another computer. Its description,
+    criteria, type and links are read back from the body, and its scores,
+    Status and Sprint from `project_fields` when the caller supplies them, so
+    the next synchronization does not overwrite them with neutral defaults.
+
     Recovery never writes to GitHub either way. GitHub is already correct.
     """
 
@@ -744,6 +764,7 @@ def reconcile_orphans(
     recovered: list[dict[str, Any]] = []
     pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
     untyped: set[str] = set()
+    declared: dict[str, tuple[str | None, set[str]]] = {}
     for issue in orphans:
         title = str(issue.get("title") or "").strip()
         stated_type = _stated_type(issue, hierarchy_types)
@@ -752,7 +773,7 @@ def reconcile_orphans(
         item = {
             "id": issue["abk_id"],
             "title": title or issue["abk_id"],
-            "type": stated_type or DEFAULT_IMPORT_TYPE,
+            "type": stated_type or _default_type(hierarchy),
             "description": _import_description(issue),
             "acceptance_criteria": [],
             "parent": None,
@@ -772,6 +793,16 @@ def reconcile_orphans(
             # The marker is the only place a lost item's GUID survives, so
             # recovery that dropped it would sever the trace it exists for.
             item["guid"] = guid
+        _restore_card(item, issue, data["workflow"])
+        # A person may have removed a heading. The links are still declared
+        # below it, and dropping them would make the next plan unlink them.
+        declared[item["id"]] = declared_links(issue.get("body"))
+        written = parse_issue_body(issue.get("body"))
+        if written is not None:
+            _restore_written_item(item, written)
+            if stated_type is None and written["type"] in hierarchy_types:
+                item["type"] = written["type"]
+                untyped.discard(item["id"])
         recovered.append(item)
         pairs.append((issue, item))
 
@@ -790,7 +821,94 @@ def reconcile_orphans(
             extra_resolvable_ids={item["id"] for item in recovered},
             context="recovery",
         )
+    else:
+        withheld = _infer_relationships(
+            data,
+            [
+                (
+                    _declared_relationships(
+                        declared[item["id"]],
+                        marked_issues,
+                        {entry["id"] for entry in data["items"]},
+                    ),
+                    item,
+                )
+                for _, item in pairs
+            ],
+            levels,
+            extra_resolvable_ids={item["id"] for item in recovered},
+            context="recovery",
+        )
     return merge_imported_items(data, recovered), recovered, withheld
+
+
+_SCORE_FIELDS = {
+    "impact": ("Impact", 1),
+    "effort": ("Effort", 1),
+    "business_value": ("Business Value", 1),
+    "enabler_value": ("Enabler Value", 0),
+}
+
+
+def _restore_written_item(item: dict[str, Any], written: dict[str, Any]) -> None:
+    """Replace adoption's defaults with what the kit wrote to GitHub earlier.
+
+    Maturity is the one thing GitHub never held. Criteria show the item was
+    refined; whether it was ready to schedule is for a person to say.
+    """
+
+    if written["description"].strip():
+        item["description"] = written["description"]
+    else:
+        item["description"] = item["title"]
+    item["acceptance_criteria"] = written["acceptance_criteria"]
+    if written["acceptance_criteria"]:
+        item["maturity"] = "refined"
+
+
+def _restore_card(
+    item: dict[str, Any], issue: dict[str, Any], workflow: dict[str, Any]
+) -> None:
+    """Take scores, Status and Sprint from the Project card, where it has them."""
+
+    fields = issue.get("project_fields") or {}
+    for name, (field_name, minimum) in _SCORE_FIELDS.items():
+        value = fields.get(field_name)
+        if (
+            isinstance(value, (int, float))
+            and value == int(value)
+            and minimum <= value <= 5
+        ):
+            item[name] = int(value)
+    if fields.get("Status") in workflow["statuses"]:
+        item["status"] = fields["Status"]
+    sprint_field = (workflow.get("iteration") or {}).get("field", "Sprint")
+    item["sprint"] = fields.get(sprint_field) or None
+
+
+def _declared_relationships(
+    declared: tuple[str | None, set[str]],
+    marked_issues: list[dict[str, Any]],
+    manifest_ids: set[str],
+) -> dict[str, Any]:
+    """The links a rendered body declares, shaped like the ones GitHub reports."""
+
+    numbers = {issue.get("abk_id"): int(issue["number"]) for issue in marked_issues}
+
+    def related(item_id: str) -> dict[str, Any] | None:
+        # An id neither an issue nor the manifest has is gone, so there is no
+        # link left to keep.
+        if item_id not in numbers and item_id not in manifest_ids:
+            return None
+        return {"number": numbers.get(item_id, 0), "abk_id": item_id}
+
+    parent, depends_on = declared
+    dependencies = [related(entry) for entry in sorted(depends_on)]
+    return {
+        "number": 0,
+        "parent_issue": related(parent) if parent else None,
+        "blocked_by": [entry for entry in dependencies if entry is not None],
+    }
 
 
 def merge_imported_items(
