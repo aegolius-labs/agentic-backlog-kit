@@ -102,6 +102,26 @@ class RetainedCommitmentTests(unittest.TestCase):
         self.assertEqual([], plan.retained)
         self.assertEqual(0, plan.retained_effort)
 
+    def test_completed_work_in_the_sprint_is_reported_without_taking_capacity(
+        self,
+    ) -> None:
+        data = _manifest(
+            item("A", status="Done", sprint=TARGET, effort=4),
+            item("B", sprint=TARGET, effort=3),
+            item("C", status="Done", sprint="Sprint 0", effort=5),
+        )
+
+        plan = _plan(data, capacity=8)
+        payload = sprint_plan_payload(plan, skipped_limit=5)
+
+        self.assertEqual(["A"], [entry.id for entry in plan.completed])
+        self.assertEqual(4, plan.completed_effort)
+        self.assertEqual(5, plan.remaining_capacity)
+        self.assertEqual({}, plan.carryover_available)
+        self.assertEqual("A", sprint_plan_payload(plan)["completed"][0]["id"])
+        self.assertNotIn("completed", payload)
+        self.assertEqual(4, payload["completed_effort"])
+
     def test_reports_overage_when_commitments_exceed_capacity(self) -> None:
         data = _manifest(
             item("X", sprint=TARGET, effort=5),

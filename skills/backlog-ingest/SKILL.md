@@ -5,7 +5,7 @@ description: Capture an idea, request, defect, or implementation need as one val
 
 # Ingest backlog work
 
-Keep model context bounded: use `summary` and targeted `show ITEM_ID`; do not load or restate the full manifest unless the requested change genuinely needs it.
+Keep model context bounded: use `summary` and targeted `show ITEM_ID`; do not load or restate the full manifest unless the requested change genuinely needs it. Both answer from the manifest; for the current Status or Sprint of work GitHub tracks, add `--observed`.
 
 1. Locate the plugin root and run `python <plugin-root>/scripts/backlog.py validate`.
 2. Classify the request at the smallest honest layer: Initiative, Epic, Feature, Story/Bug, or Task. Preserve the direct-parent hierarchy.

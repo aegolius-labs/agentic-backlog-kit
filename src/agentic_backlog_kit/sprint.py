@@ -20,6 +20,8 @@ class SprintPlan:
     skipped: dict[str, str]
     retained: list[ScoredItem] = field(default_factory=list)
     retained_effort: int = 0
+    completed: list[ScoredItem] = field(default_factory=list)
+    completed_effort: int = 0
     overage: int = 0
     carryover_available: dict[str, str] = field(default_factory=dict)
     carryover_selected: list[str] = field(default_factory=list)
@@ -85,6 +87,8 @@ def sprint_plan_payload(
         "items": [asdict(item) for item in plan.items],
         "retained": [_retained_entry(item) for item in plan.retained],
         "retained_effort": plan.retained_effort,
+        "completed": [_retained_entry(item) for item in plan.completed],
+        "completed_effort": plan.completed_effort,
         "overage": plan.overage,
         "carryover_available": dict(plan.carryover_available),
         "carryover_selected": list(plan.carryover_selected),
@@ -103,6 +107,9 @@ def sprint_plan_payload(
         payload["retained"] = retained[:skipped_limit]
         payload["retained_count"] = len(retained)
         payload["retained_truncated"] = len(retained) > skipped_limit
+        # Finished work never changes the decision, so a bounded plan carries
+        # only its `completed_effort`.
+        del payload["completed"]
     return payload
 
 
@@ -197,6 +204,7 @@ def plan_sprint(
     retained: list[ScoredItem] = []
     retained_ids: set[str] = set()
     retained_effort = 0
+    finished: list[ScoredItem] = []
     carryover_available: dict[str, str] = {}
     carryover_selected: list[str] = []
 
@@ -206,10 +214,16 @@ def plan_sprint(
     if sprint is not None:
         for scored in ordered:
             item = by_id[scored.id]
-            if item["type"] not in work_item_types or item["status"] in done_statuses:
+            if item["type"] not in work_item_types:
                 continue
             assigned = item.get("sprint")
             if not assigned:
+                continue
+            if item["status"] in done_statuses:
+                # Finished work costs the sprint nothing more, so it takes no
+                # capacity; it is reported so the sprint can be read whole.
+                if assigned == sprint:
+                    finished.append(scored)
                 continue
             if assigned == sprint:
                 # Already committed here. Count it once; do not re-select it,
@@ -275,6 +289,8 @@ def plan_sprint(
         skipped=skipped,
         retained=retained,
         retained_effort=retained_effort,
+        completed=finished,
+        completed_effort=sum(by_id[entry.id]["effort"] for entry in finished),
         overage=overage,
         carryover_available=carryover_available,
         carryover_selected=carryover_selected,

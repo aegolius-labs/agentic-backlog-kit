@@ -577,8 +577,16 @@ def compose_operational_state(
                     }
                 )
 
+        # A card that has a Status has finished its first projection, so an
+        # empty sprint there means nobody committed the item, or someone took
+        # it out of the sprint. The manifest's sprint is then only old intent.
         observed_sprint = fields.get(sprint_field)
-        if isinstance(observed_sprint, str) and observed_sprint != item["sprint"]:
+        cleared = not observed_sprint and isinstance(observed_status, str)
+        if cleared:
+            observed_sprint = None
+        if (cleared or isinstance(observed_sprint, str)) and (
+            observed_sprint != item["sprint"]
+        ):
             differences.append(
                 {
                     "id": item["id"],

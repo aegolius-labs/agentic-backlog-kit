@@ -326,6 +326,8 @@ def _summary_payload(data: Mapping[str, Any]) -> dict[str, Any]:
         "items": len(data["items"]),
         "by_type": dict(sorted(by_type.items())),
         "by_status": dict(sorted(by_status.items())),
+        "operational_state": "local-intent",
+        "hint": "Status and Sprint are the manifest's. Add --observed for GitHub's.",
     }
 
 

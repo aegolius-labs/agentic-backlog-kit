@@ -15,7 +15,12 @@ Planning a specific sprint partitions the backlog three ways:
 | **Unassigned** | Committed to nothing | Selected normally, by priority and capacity |
 
 Completed work is in none of them. It neither occupies the sprint nor needs
-carrying over.
+carrying over. What the target sprint has finished is listed under `completed`,
+with `completed_effort`, so one plan shows both what is done and what is left.
+
+Capacity therefore means effort still to be done. When replanning partway
+through a sprint, pass the capacity that is left, not the sprint's original
+number.
 
 ## Retained work
 
@@ -94,7 +99,8 @@ silently ignored.
 ## Keeping output bounded
 
 `--skipped-limit N` projects `skipped`, `retained` and `carryover_available`,
-each with a count and a truncation marker:
+each with a count and a truncation marker. Finished work is reduced to
+`completed_effort`:
 
 ```json
 {
@@ -109,15 +115,10 @@ with it, roughly 8 KB.
 
 ## Use fresh state
 
-Retention and carryover are only as good as the sprint values they read. Local
-intent is stale by design under D1, so pass a snapshot:
-
-```bash
-abk snapshot --output .agentic-backlog/snapshot.json
-abk sprint-plan --sprint "Sprint 1" --operational-snapshot .agentic-backlog/snapshot.json
-```
-
-The plan reports `"operational_state": "github"` when it did. Without it,
+Retention and carryover are only as good as the sprint values they read.
+`sprint-plan` reads GitHub by default and then reports
+`"operational_state": "github"`. An item whose Sprint was cleared on the board
+is committed to nothing, whatever the manifest says. With `--offline`,
 retention reflects what the manifest last recorded rather than what the board
 says, which on a shared board is a preview rather than an answer.
 
